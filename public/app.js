@@ -1,11 +1,33 @@
 const menu = [
   ['scallion', 'Scallion Pancakes', 'Appetizers', 'Crisp, flaky pancakes with dipping sauce.', 625],
   ['dumplings', 'Pork Dumplings', 'Appetizers', 'Six pan-fried dumplings with ginger soy.', 795],
-  ['tso', 'General Tso’s Chicken', 'Entrées', 'Crispy chicken in a sweet, spicy sauce.', 1495],
-  ['broccoli', 'Beef with Broccoli', 'Entrées', 'Sliced beef and broccoli in savory brown sauce.', 1595],
-  ['lomein', 'Vegetable Lo Mein', 'Rice & Noodles', 'Wok-tossed noodles with mixed vegetables.', 1095],
-  ['rice', 'Chicken Fried Rice', 'Rice & Noodles', 'Wok-fried rice with chicken, egg and vegetables.', 1125],
+  ['tso', 'General Tso’s Chicken', "Chef's Specials", 'Crispy chicken in a sweet, spicy sauce.', 1495],
+  ['broccoli', 'Beef with Broccoli', 'Beef', 'Sliced beef and broccoli in savory brown sauce.', 1595],
+  ['lomein', 'Vegetable Lo Mein', 'Lo Mein', 'Wok-tossed noodles with mixed vegetables.', 1095],
+  ['rice', 'Chicken Fried Rice', 'Fried Rice', 'Wok-fried rice with chicken, egg and vegetables.', 1125],
+  ['wonton', 'Wonton Soup', 'Soups', 'Pint of wonton soup.', 450],
+  ['chowmein', 'Chicken Chow Mein', 'Chow Mein or Chop Suey', 'Pint portion. Served with white rice and crispy noodles.', 795],
+  ['chowfun', 'Beef Chow Fun', 'Chow Fun or Mein Fun', 'Beef with flat rice noodles.', 1450],
+  ['mooshu', 'Moo Shu Pork', 'Moo Shu', 'Served with four pancakes and white rice.', 1395],
+  ['eggfoo', 'Vegetable Egg Foo Young', 'Egg Foo Young', 'Vegetable omelette, served with white rice.', 1150],
+  ['vegetables', 'Mixed Vegetable Delight', 'Vegetable Dish', 'Mixed vegetables, served with white rice.', 1250],
+  ['pork', 'Roast Pork with Broccoli', 'Pork', 'Served with white rice.', 1375],
+  ['chicken', 'Chicken with Broccoli', 'Poultry', 'Served with white rice.', 1475],
+  ['shrimp', 'Shrimp with Lobster Sauce', 'Seafood', 'Served with white rice.', 1550],
+  ['combo', 'Sesame Chicken Combination', 'Combination Platters', 'Served with pork fried rice and an egg roll.', 1375],
+  ['steamed', 'Steamed Chicken with Broccoli', 'Healthy Entrees', 'White rice and your choice of sauce on the side.', 1475],
+  ['lunch', 'Chicken with Broccoli Lunch', 'Luncheon Special', 'Served until 3 pm with pork fried rice; white rice on request.', 995],
+  ['white-rice', 'White Rice', 'Other', 'Pint of steamed white rice.', 450],
 ];
+const categories = [
+  'Popular',
+  'Soups', 'Appetizers', 'Fried Rice', 'Chow Mein or Chop Suey', 'Lo Mein',
+  'Chow Fun or Mein Fun', 'Moo Shu', 'Egg Foo Young', 'Vegetable Dish',
+  'Pork', 'Poultry', 'Beef', 'Seafood', 'Combination Platters',
+  'Healthy Entrees', "Chef's Specials", 'Luncheon Special', 'Other',
+];
+// Sample selections for the mockup; replace with the restaurant's favorites.
+const popularDishIds = new Set(['dumplings', 'tso', 'rice']);
 const $ = id => document.getElementById(id);
 const paletteToggle = $('palette-toggle');
 const paletteKey = 'panda-prototype-theme';
@@ -42,6 +64,7 @@ const lines = () => menu.filter(([id]) => cart.has(id)).map(
   ([id, name, , , price]) => ({name, price, quantity: cart.get(id)})
 );
 let category = 'All';
+let selectedCategoryCard;
 let challenge;
 let countdown;
 let audio;
@@ -50,13 +73,34 @@ let seen = new Set();
 
 function showMenu() {
   const query = $('search').value.trim().toLowerCase();
-  const matches = menu.filter(([, name, group]) =>
-    (category === 'All' || group === category) && name.toLowerCase().includes(query));
+  const matches = menu.filter(([id, name, group]) =>
+    (category === 'All' || group === category || (category === 'Popular' && popularDishIds.has(id))) && name.toLowerCase().includes(query));
   $('dishes').innerHTML = matches.map(([id, name, , description, price]) =>
     `<article class="dish"><div><strong>${name}</strong><p>${description}</p></div>
       <div class="dish-action"><strong>${money(price)}</strong>
       <button data-add="${id}" aria-label="Add ${name}">+ Add</button></div></article>`
-  ).join('') || '<p>No dishes match your search.</p>';
+  ).join('') || (query
+    ? '<p class="muted">No dishes match your search in this category.</p>'
+    : '<p class="muted">Dishes for this category will be added soon. This preview includes a sample menu.</p>');
+}
+
+function openCategory(group, focusHeading = false) {
+  category = group;
+  $('category-browser').hidden = true;
+  $('category-detail').hidden = false;
+  $('menu-results').hidden = false;
+  $('category-title').textContent = group === 'All' ? 'All dishes' : group;
+  showMenu();
+  if (focusHeading) $('category-title').focus();
+}
+
+function showCategories() {
+  $('search').value = '';
+  category = 'All';
+  $('category-browser').hidden = false;
+  $('category-detail').hidden = true;
+  $('menu-results').hidden = true;
+  selectedCategoryCard?.focus();
 }
 
 function showCart() {
@@ -251,20 +295,24 @@ if (kitchen) {
   showOrders();
   window.addEventListener('storage', () => showOrders(true));
 } else if ($('menu')) {
-  for (const group of ['All', ...new Set(menu.map(dish => dish[2]))]) {
+  for (const [index, group] of ['All', ...categories].entries()) {
     const button = document.createElement('button');
-    button.textContent = group;
-    button.setAttribute('aria-pressed', String(group === category));
+    button.className = 'category-card';
+    button.type = 'button';
+    button.setAttribute('aria-label', `Browse ${group === 'All' ? 'all dishes' : group}`);
+    button.innerHTML = `<span class="category-image" aria-hidden="true" style="background-position:${(index % 4) * 100 / 3}% ${Math.floor(index / 4) * 25}%"></span><span class="category-name">${group}</span><span class="category-hint">Explore dishes</span>`;
     button.onclick = () => {
-      category = group;
-      for (const filter of $('filters').children) {
-        filter.setAttribute('aria-pressed', String(filter === button));
-      }
-      showMenu();
+      selectedCategoryCard = button;
+      $('search').value = '';
+      openCategory(group, true);
     };
     $('filters').append(button);
   }
-  $('search').oninput = showMenu;
+  $('back-categories').onclick = showCategories;
+  $('search').oninput = () => {
+    if (!$('search').value.trim() && category === 'All') showCategories();
+    else openCategory(category);
+  };
   $('dishes').onclick = event => {
     const button = event.target.closest('[data-add]');
     if (button) changeQuantity(button.dataset.add, 1);
