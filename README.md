@@ -28,11 +28,10 @@ Import this repository with the repository root as the project directory. The
 included Vercel configuration serves `public` and sends the staff pages, staff
 login, and menu API to a Node.js function.
 
-For the prototype, a six-digit `PANDA_STAFF_PIN` and a random
-`PANDA_STAFF_SESSION_SECRET` (32 bytes encoded as 64 hexadecimal characters)
-enable staff sign-in without Redis. Set both in Production and redeploy.
-Keep the session secret private. Login attempts are limited per running
-instance in this mode.
+For the prototype, set a six-digit `PANDA_STAFF_PIN` in Production and
+redeploy. The build generates a private signing key for staff cookies.
+Without a signing key override, redeploying signs staff out. Login attempts
+are limited per running instance in this mode.
 
 `PANDA_STAFF_PASSPHRASE` also enables staff sign-in without Redis. Use a randomly
 generated password of 24 to 128 characters. Set it in the Vercel Production

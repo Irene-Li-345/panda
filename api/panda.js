@@ -1,11 +1,15 @@
 const {createHmac, timingSafeEqual} = require('node:crypto');
+const {existsSync, readFileSync} = require('node:fs');
+const {join} = require('node:path');
 const {handleRequest} = require('../server.cjs');
 
 const {UPSTASH_REDIS_REST_URL: url, UPSTASH_REDIS_REST_TOKEN: token} = process.env;
 const prefix = `panda:${process.env.VERCEL_ENV || 'development'}:`;
 const passphrase = process.env.PANDA_STAFF_PASSPHRASE;
 const pin = process.env.PANDA_STAFF_PIN;
-const signingSecret = process.env.PANDA_STAFF_SESSION_SECRET;
+const keyPath = join(__dirname, '..', 'staff', 'session-key.txt');
+const signingSecret = process.env.PANDA_STAFF_SESSION_SECRET
+  || (existsSync(keyPath) ? readFileSync(keyPath, 'utf8') : '');
 const prototypePin = !(url && token) && /^\d{6}$/.test(pin ?? '')
   && /^[a-f0-9]{64}$/i.test(signingSecret ?? '');
 const credential = prototypePin ? pin : passphrase;

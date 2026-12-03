@@ -2,7 +2,7 @@
   "framework": null,
   "outputDirectory": "public",
   "functions": {
-    "api/panda.js": {"includeFiles": "staff/*.html"}
+    "api/panda.js": {"includeFiles": "staff/**"}
   },
   "rewrites": [
     {"source": "/staff.html", "destination": "/api/panda?pandaRoute=/staff.html"},
