@@ -1,11 +1,44 @@
-const menu = [
-  ['scallion', 'Scallion Pancakes', 'Appetizers', 'Crisp, flaky pancakes with dipping sauce.', 625],
-  ['dumplings', 'Pork Dumplings', 'Appetizers', 'Six pan-fried dumplings with ginger soy.', 795],
-  ['tso', 'General Tso’s Chicken', 'Entrées', 'Crispy chicken in a sweet, spicy sauce.', 1495],
-  ['broccoli', 'Beef with Broccoli', 'Entrées', 'Sliced beef and broccoli in savory brown sauce.', 1595],
-  ['lomein', 'Vegetable Lo Mein', 'Rice & Noodles', 'Wok-tossed noodles with mixed vegetables.', 1095],
-  ['rice', 'Chicken Fried Rice', 'Rice & Noodles', 'Wok-fried rice with chicken, egg and vegetables.', 1125],
+const menuCategories = [
+  'Soups', 'Appetizers', 'Fried Rice', 'Chow Mein or Chop Suey', 'Lo Mein',
+  'Chow Fun or Mein Fun', 'Moo Shu', 'Egg Foo Young', 'Vegetable Dishes',
+  'Pork', 'Poultry', 'Beef', 'Seafood', 'Combination Platters',
+  'Healthy Entrées', 'Chef’s Specials', 'Other', 'Luncheon Special',
 ];
+const splitCategories = {
+  'Chow Mein or Chop Suey': ['Chow Mein', 'Chop Suey'],
+  'Chow Fun or Mein Fun': ['Chow Fun', 'Mein Fun'],
+};
+const splitCategory = group => Object.hasOwn(splitCategories, group) ? splitCategories[group] : undefined;
+const defaultMenu = [
+  ['scallion', 'Scallion Pancakes', 'Appetizers', 'Crisp, flaky pancakes with dipping sauce.', 625],
+  ['dumplings', 'Dumplings', 'Appetizers', 'Six pan-fried dumplings with ginger soy.', 795],
+  ['tso', 'General Tso’s Chicken', 'Poultry', 'Crispy chicken in a sweet, spicy sauce.', 1495],
+  ['broccoli', 'Beef with Broccoli', 'Beef', 'Sliced beef and broccoli in savory brown sauce.', 1595],
+  ['lomein', 'Vegetable Lo Mein', 'Lo Mein', 'Wok-tossed noodles with mixed vegetables.', 1095],
+  ['rice', 'Chicken Fried Rice', 'Fried Rice', 'Wok-fried rice with chicken, egg and vegetables.', 1125],
+];
+const menuKey = 'panda-prototype-menu';
+const normalizeMenu = dishes => dishes.map(dish => {
+  if (dish[0] === 'dumplings' && dish[1] === 'Pork Dumplings') dish = [dish[0], 'Dumplings', ...dish.slice(2)];
+  const split = splitCategory(dish[2]);
+  if (split) {
+    const group = split.find(name => dish[1].toLowerCase().includes(name.toLowerCase())) ?? split[0];
+    return [dish[0], dish[1], group, ...dish.slice(3)];
+  }
+  if (!['Entrées', 'Rice & Noodles'].includes(dish[2])) return dish;
+  const updated = dish.slice();
+  updated[2] = defaultMenu.find(item => item[0] === dish[0])?.[2] ?? dish[2];
+  return updated;
+});
+const loadMenu = () => normalizeMenu(JSON.parse(localStorage.getItem(menuKey)) ?? defaultMenu);
+let menu = loadMenu();
+let sharedRevision = -1;
+let savingMenu = false;
+const availableCategories = () => [...new Set([...menuCategories.flatMap(group => splitCategory(group) ?? group), ...menu.map(dish => dish[2])])];
+const staffCategories = availableCategories;
+const escapeHtml = value => String(value).replace(/[&<>"']/g, character => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+})[character]);
 const $ = id => document.getElementById(id);
 const paletteToggle = $('palette-toggle');
 const paletteKey = 'panda-prototype-theme';
@@ -28,6 +61,7 @@ const cardPaymentNote = '$15 minimum for cards and Apple Pay.';
 const orderPrefix = 'panda-prototype-order:';
 const kitchenNames = {
   'Scallion Pancakes': '葱油饼',
+  Dumplings: '饺子',
   'Pork Dumplings': '猪肉饺子',
   'General Tso’s Chicken': '左宗棠鸡',
   'Beef with Broccoli': '西兰花牛肉',
@@ -36,35 +70,42 @@ const kitchenNames = {
 };
 const pauseKey = 'panda-prototype-paused';
 const paused = () => localStorage.getItem(pauseKey) === 'true';
-const kitchen = new URLSearchParams(location.search).get('view') === 'kitchen';
+const kitchen = $('kitchen');
 const cart = new Map();
 const lines = () => menu.filter(([id]) => cart.has(id)).map(
-  ([id, name, , , price]) => ({name, price, quantity: cart.get(id)})
+  ([id, name, , , price, chinese]) => ({name, price, chinese, quantity: cart.get(id)})
 );
 let category = 'All';
 let challenge;
 let countdown;
 let audio;
+let soundEnabled = false;
 let ringing;
+let currentTone;
 let seen = new Set();
 
 function showMenu() {
   const query = $('search').value.trim().toLowerCase();
-  const matches = menu.filter(([, name, group]) =>
-    (category === 'All' || group === category) && name.toLowerCase().includes(query));
-  $('dishes').innerHTML = matches.map(([id, name, , description, price]) =>
-    `<article class="dish"><div><strong>${name}</strong><p>${description}</p></div>
+  const matches = menu.filter(([, name, group, , , chinese]) =>
+    (category === 'All' || group === category) &&
+    (name.toLowerCase().includes(query) || (chinese || '').includes(query)));
+  const lunchNote = category === 'Luncheon Special'
+    ? '<p>Served daily until 3:00 PM with pork fried rice. White rice on request.</p>' : '';
+  $('dishes').innerHTML = lunchNote + (matches.map(([id, name, , description, price, chinese]) =>
+    `<article class="dish"><div><strong>${escapeHtml(name)}</strong>
+      ${chinese ? `<p lang="zh">${escapeHtml(chinese)}</p>` : ''}
+      ${description ? `<p>${escapeHtml(description)}</p>` : ''}</div>
       <div class="dish-action"><strong>${money(price)}</strong>
-      <button data-add="${id}" aria-label="Add ${name}">+ Add</button></div></article>`
-  ).join('') || '<p>No dishes match your search.</p>';
+      <button data-add="${escapeHtml(id)}" aria-label="Add ${escapeHtml(name)}">+ Add</button></div></article>`
+  ).join('') || '<p>No dishes match your search.</p>');
 }
 
 function showCart() {
   $('cart-items').innerHTML = menu.filter(([id]) => cart.has(id)).map(([id, name]) =>
-    `<div class="cart-line"><span>${name}</span><div class="quantity">
-      <button data-change="-1" data-id="${id}" aria-label="Remove one ${name}">−</button>
+    `<div class="cart-line"><span>${escapeHtml(name)}</span><div class="quantity">
+      <button data-change="-1" data-id="${escapeHtml(id)}" aria-label="Remove one ${escapeHtml(name)}">−</button>
       <span>${cart.get(id)}</span>
-      <button data-change="1" data-id="${id}" aria-label="Add one ${name}">+</button>
+      <button data-change="1" data-id="${escapeHtml(id)}" aria-label="Add one ${escapeHtml(name)}">+</button>
     </div></div>`
   ).join('') || '<p class="muted">Your cart is empty.</p>';
   $('total').textContent = money(lines().reduce((sum, line) => sum + line.price * line.quantity, 0));
@@ -162,11 +203,13 @@ function saveOrder() {
 
 function stopAlert() {
   clearInterval(ringing);
+  currentTone?.disconnect();
+  currentTone = undefined;
   $('silence').hidden = true;
 }
 
 function alertKitchen() {
-  if (!audio || audio.state !== 'running') return;
+  if (!soundEnabled || audio.state !== 'running') return;
   stopAlert();
   $('silence').hidden = false;
   let remaining = 5;
@@ -177,9 +220,15 @@ function alertKitchen() {
     volume.gain.setValueAtTime(.24, audio.currentTime);
     volume.gain.exponentialRampToValueAtTime(.001, audio.currentTime + .3);
     tone.connect(volume).connect(audio.destination);
+    currentTone = tone;
+    tone.onended = () => {
+      if (currentTone !== tone) return;
+      currentTone = undefined;
+      if (remaining === 0) $('silence').hidden = true;
+    };
     tone.start();
     tone.stop(audio.currentTime + .3);
-    if (--remaining === 0) stopAlert();
+    if (--remaining === 0) clearInterval(ringing);
   };
   play();
   ringing = setInterval(play, 800);
@@ -200,12 +249,13 @@ const chineseTime = value => new Intl.DateTimeFormat('zh-CN', {
   timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit', hour12: false,
 }).format(value);
 
-function showOrders(notify = false) {
-  const orders = Object.keys(localStorage).filter(key => key.startsWith(orderPrefix))
+function savedOrders() {
+  return Object.keys(localStorage).filter(key => key.startsWith(orderPrefix))
     .map(key => JSON.parse(localStorage.getItem(key))).filter(Boolean)
     .sort((first, second) => second.created - first.created);
-  if (notify && orders.some(order => !seen.has(order.number))) alertKitchen();
-  seen = new Set(orders.map(order => order.number));
+}
+
+function showTickets(container, orders, history = false) {
   const tickets = orders.map(order => {
     const ticket = document.createElement('article');
     ticket.className = 'ticket';
@@ -217,41 +267,307 @@ function showOrders(notify = false) {
     const items = document.createElement('ul');
     for (const line of order.items) {
       const item = document.createElement('li');
-      bilingual(item, `${line.quantity} × ${kitchenNames[line.name] ?? line.name}`,
+      bilingual(item, `${line.quantity} × ${line.chinese || kitchenNames[line.name] || line.name}`,
         `${line.quantity} × ${line.name}`);
       items.append(item);
     }
     ticket.append(heading, pickup, items);
+    if (!history) {
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      bilingual(remove, '移至历史记录', 'Move to history');
+      remove.onclick = () => {
+        localStorage.setItem(orderPrefix + order.number, JSON.stringify({
+          ...order,
+          archived: true,
+        }));
+        showOrders();
+      };
+      ticket.append(remove);
+    }
     return ticket;
   });
-  $('orders').replaceChildren(...tickets);
-  if (!orders.length) bilingual($('orders'), '暂无订单', 'No orders yet.');
+  container.replaceChildren(...tickets);
+  if (!orders.length) {
+    if (history) bilingual(container, '暂无历史订单', 'No orders in history.');
+    else bilingual(container, '暂无订单', 'No active orders.');
+  }
+}
+
+function showOrders(notify = false) {
+  const orders = savedOrders();
+  const active = orders.filter(order => !order.archived);
+  const history = orders.filter(order => order.archived);
+  if (notify && active.some(order => !seen.has(order.number))) alertKitchen();
+  seen = new Set(active.map(order => order.number));
+  showTickets($('orders'), active);
+  showTickets($('history-orders'), history, true);
+  $('clear-history').disabled = !history.length;
   if (paused()) bilingual($('pause'), '恢复线上接单', 'Resume online orders');
   else bilingual($('pause'), '暂停线上接单', 'Pause online orders');
 }
 
-if (kitchen) {
-  $('customer').hidden = true;
-  $('kitchen').hidden = false;
+let editingDish;
+let editorPage = 0;
+let editorCategory = '';
+const editorPageSize = 25;
+
+const chineseCategories = {
+  Soups: '汤类', Appetizers: '头台', 'Fried Rice': '炒饭',
+  'Chow Mein': '炒面', 'Chop Suey': '什碎', 'Lo Mein': '捞面',
+  'Chow Fun': '河粉', 'Mein Fun': '炒米粉', 'Moo Shu': '木须',
+  'Egg Foo Young': '芙蓉蛋', 'Vegetable Dishes': '蔬菜类',
+  Pork: '猪肉类', Poultry: '家禽类', Beef: '牛肉类', Seafood: '海鲜类',
+  'Combination Platters': '脫餐', 'Healthy Entrées': '健康主菜',
+  'Chef’s Specials': '厨师特色菜', Other: '其他', 'Luncheon Special': '午餐',
+};
+
+function showEditorCategories() {
+  const groups = staffCategories();
+  if (!groups.includes(editorCategory)) editorCategory = '';
+  const container = $('editor-categories');
+  const selectedButton = document.activeElement?.closest('button[data-category]');
+  const focused = container.contains(selectedButton) ? selectedButton.dataset.category : null;
+  container.replaceChildren(...groups.map(group => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.category = group;
+    button.setAttribute('aria-pressed', String(group === editorCategory));
+    bilingual(button, chineseCategories[group] || '自定义类别', group);
+    button.onclick = () => {
+      editorCategory = editorCategory === group ? '' : group;
+      editorPage = 0;
+      showEditableMenu();
+    };
+    return button;
+  }));
+  if (focused !== null) {
+    Array.from(container.children).find(button => button.dataset.category === focused)?.focus();
+  }
+}
+
+function showEditableMenu() {
+  showEditorCategories();
+  const groupOptions = staffCategories().map(group => {
+    const option = document.createElement('option');
+    option.value = group;
+    option.textContent = group;
+    return option;
+  });
+  $('menu-groups').replaceChildren(...groupOptions);
+  const query = $('editor-search').value.trim().toLowerCase();
+  const matches = menu.filter(([, name, group, , , chinese]) =>
+    (!editorCategory || editorCategory === group) &&
+    [name, chinese || kitchenNames[name] || ''].some(value => value.toLowerCase().includes(query)));
+  const pageCount = Math.max(1, Math.ceil(matches.length / editorPageSize));
+  editorPage = Math.max(0, Math.min(editorPage, pageCount - 1));
+  const start = editorPage * editorPageSize;
+  bilingual($('menu-result-count'), `找到 ${matches.length} 道菜 · 第 ${editorPage + 1} / ${pageCount} 页`,
+    `${matches.length} dishes found · Page ${editorPage + 1} of ${pageCount}`);
+  $('editor-previous').disabled = editorPage === 0;
+  $('editor-next').disabled = editorPage >= pageCount - 1;
+  $('editable-menu').replaceChildren(...matches.slice(start, start + editorPageSize).map(dish => {
+    const [id, name, group, , price, chinese] = dish;
+    const row = document.createElement('tr');
+    const label = document.createElement('th');
+    label.scope = 'row';
+    bilingual(label, chinese || kitchenNames[name] || name, name);
+    const groupLabel = document.createElement('small');
+    groupLabel.textContent = group;
+    label.append(groupLabel);
+    const amount = document.createElement('td');
+    amount.textContent = money(price);
+    const controls = document.createElement('td');
+    const button = (zh, en, action) => {
+      const control = document.createElement('button');
+      control.type = 'button';
+      bilingual(control, zh, en);
+      control.onclick = action;
+      return control;
+    };
+    controls.append(
+      button('编辑', 'Edit', () => openDishForm(dish)),
+      button('移除', 'Remove', () => {
+        if (!window.confirm(`从菜单移除这道菜？\nRemove ${name} from the menu?`)) return;
+        saveMenu(menu.filter(item => item[0] !== id));
+      }),
+    );
+    row.append(label, amount, controls);
+    return row;
+  }));
+}
+
+function applySharedMenu({revision, dishes, additions = []}) {
+  if (revision <= sharedRevision) return;
+  sharedRevision = revision;
+  if (dishes === null && !additions.length) return;
+  const ids = new Set(menu.map(dish => dish[0]));
+  const updated = normalizeMenu(dishes ?? [...menu, ...additions.filter(dish => !ids.has(dish[0]))]);
+  if ($('editable-menu')) {
+    menu = updated;
+    showEditableMenu();
+  } else {
+    updateCustomerMenu(updated);
+  }
+}
+
+async function refreshSharedMenu() {
+  try {
+    const response = await fetch('/api/menu', {cache: 'no-store'});
+    if (response.ok) applySharedMenu(await response.json());
+  } catch {
+    // Keep showing the last known menu while the local server is unavailable.
+  }
+}
+
+async function saveMenu(updated) {
+  if (savingMenu) return false;
+  savingMenu = true;
+  try {
+    if (sharedRevision < 0) throw Error('Menu connection is not ready');
+    const response = await fetch('/api/menu', {
+      method: 'PUT',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({revision: sharedRevision, dishes: updated}),
+    });
+    if (response.status === 401) {
+      window.location.assign('/staff-login.html?next=menu');
+      return false;
+    }
+    if (response.status === 409) {
+      applySharedMenu(await response.json());
+      const status = $('dish-dialog').open ? $('dish-form-error') : $('menu-editor-status');
+      bilingual(status, '其他员工已更新菜单，请检查后重试。', 'Another staff tab updated the menu. Review and try again.');
+      return false;
+    }
+    if (!response.ok) throw Error('Menu update failed');
+    applySharedMenu(await response.json());
+  } catch {
+    const status = $('dish-dialog').open ? $('dish-form-error') : $('menu-editor-status');
+    bilingual(status, '无法保存菜单，请重试。', 'Could not save the menu. Try again.');
+    return false;
+  } finally {
+    savingMenu = false;
+  }
+  bilingual($('menu-editor-status'), '菜单已保存。', 'Menu saved.');
+  return true;
+}
+
+function openDishForm(dish) {
+  const [id, name, group, description, price, chinese] = dish ?? [];
+  editingDish = id;
+  const form = $('dish-form');
+  form.elements.english.value = name ?? '';
+  form.elements.chinese.value = chinese ?? kitchenNames[name] ?? '';
+  form.elements.group.value = group ?? '';
+  form.elements.description.value = description ?? '';
+  form.elements.price.value = price === undefined ? '' : (price / 100).toFixed(2);
+  $('dish-form-error').replaceChildren();
+  if (dish) bilingual($('dish-form-title'), '编辑菜品', 'Edit dish');
+  else bilingual($('dish-form-title'), '添加菜品', 'Add dish');
+  $('dish-dialog').showModal();
+  form.elements.english.focus();
+}
+
+function setupMenuEditor() {
+  const form = $('dish-form');
+  $('add-dish').onclick = () => openDishForm();
+  $('cancel-dish').onclick = () => $('dish-dialog').close();
+  const resetPage = () => {
+    editorPage = 0;
+    showEditableMenu();
+  };
+  $('editor-search').oninput = resetPage;
+  $('editor-previous').onclick = () => { editorPage--; showEditableMenu(); };
+  $('editor-next').onclick = () => { editorPage++; showEditableMenu(); };
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const {english, chinese, group, description, price} = form.elements;
+    const cents = Math.round(price.valueAsNumber * 100);
+    if (!english.value.trim() || !group.value.trim() || !Number.isInteger(cents)
+      || cents < 0 || cents > 99999) {
+      bilingual($('dish-form-error'), '请输入菜名、类别和有效价格。', 'Enter a name, category, and valid price.');
+      return;
+    }
+    const groupName = group.value.trim();
+    if (Object.hasOwn(splitCategories, groupName)) {
+      bilingual($('dish-form-error'), '请选择单独的类别。', 'Choose an individual category.');
+      return;
+    }
+    const dish = [editingDish ?? crypto.randomUUID(), english.value.trim(), groupName,
+      description.value.trim(), cents, chinese.value.trim()];
+    if (editingDish && !menu.some(item => item[0] === editingDish)) {
+      bilingual($('dish-form-error'), '这道菜已被移除。', 'This dish has already been removed.');
+      return;
+    }
+    const updated = editingDish ? menu.map(item => item[0] === editingDish ? dish : item) : [...menu, dish];
+    if (await saveMenu(updated)) $('dish-dialog').close();
+  };
+  showEditableMenu();
+}
+
+if ($('editable-menu')) {
+  setupMenuEditor();
+} else if (kitchen) {
   bilingual($('sound'), '开启提示音', 'Enable sound');
   bilingual($('silence'), '关闭本次提示音', 'Silence alert');
   $('sound').onclick = async () => {
+    if (soundEnabled) {
+      soundEnabled = false;
+      stopAlert();
+      bilingual($('sound'), '开启提示音', 'Enable sound');
+      return;
+    }
     audio ??= new AudioContext();
     await audio.resume();
     if (audio.state === 'running') {
-      bilingual($('sound'), '提示音已开启', 'Sound enabled');
-      $('sound').disabled = true;
+      soundEnabled = true;
+      bilingual($('sound'), '关闭提示音', 'Disable sound');
     }
   };
   $('silence').onclick = stopAlert;
+  const history = document.createElement('details');
+  history.className = 'ticket';
+  history.id = 'order-history';
+  const summary = document.createElement('summary');
+  bilingual(summary, '订单历史', 'Order history');
+  const clear = document.createElement('button');
+  clear.id = 'clear-history';
+  clear.type = 'button';
+  bilingual(clear, '清空历史记录', 'Clear history');
+  clear.onclick = () => {
+    const archived = savedOrders().filter(order => order.archived);
+    if (!archived.length || !window.confirm(
+      '永久清空订单历史？当前订单将保留。\nPermanently clear order history? Active orders will be kept.'
+    )) return;
+    for (const order of archived) localStorage.removeItem(orderPrefix + order.number);
+    showOrders();
+  };
+  const historyOrders = document.createElement('div');
+  historyOrders.id = 'history-orders';
+  history.append(summary, historyOrders, clear);
+  $('orders').after(history);
+  if (location.hash === '#order-history') {
+    history.open = true;
+    history.scrollIntoView();
+  }
   $('pause').onclick = () => {
     localStorage.setItem(pauseKey, String(!paused()));
     showOrders();
   };
   showOrders();
-  window.addEventListener('storage', () => showOrders(true));
-} else if ($('menu')) {
-  for (const group of ['All', ...new Set(menu.map(dish => dish[2]))]) {
+  window.addEventListener('storage', event => {
+    if (event.key === null || event.key === pauseKey || event.key.startsWith(orderPrefix)) {
+      showOrders(true);
+    }
+  });
+}
+
+function showFilters() {
+  const groups = availableCategories();
+  if (!groups.includes(category)) category = 'All';
+  $('filters').replaceChildren();
+  for (const group of new Set(['All', ...groups])) {
     const button = document.createElement('button');
     button.textContent = group;
     button.setAttribute('aria-pressed', String(group === category));
@@ -264,6 +580,29 @@ if (kitchen) {
     };
     $('filters').append(button);
   }
+}
+
+function updateCustomerMenu(updated) {
+  const previous = lines();
+  menu = updated;
+  const available = new Set(menu.map(([id]) => id));
+  for (const id of cart.keys()) {
+    if (!available.has(id)) cart.delete(id);
+  }
+  showFilters();
+  showMenu();
+  showCart();
+  const current = lines();
+  if (previous.length !== current.length || previous.some(line =>
+    !current.some(item => item.name === line.name && item.price === line.price && item.quantity === line.quantity)
+  )) {
+    if ($('dialog').open && $('dialog-title').textContent !== 'Order received') $('dialog').close();
+    $('menu-update').textContent = 'The menu changed. Please review your cart.';
+  }
+}
+
+if (!kitchen && $('menu')) {
+  showFilters();
   $('search').oninput = showMenu;
   $('dishes').onclick = event => {
     const button = event.target.closest('[data-add]');
@@ -287,4 +626,10 @@ if (kitchen) {
   });
   showMenu();
   showCart();
+}
+
+if ($('editable-menu') || (!kitchen && $('menu'))) {
+  refreshSharedMenu();
+  setInterval(refreshSharedMenu, 3000);
+  window.addEventListener('focus', refreshSharedMenu);
 }

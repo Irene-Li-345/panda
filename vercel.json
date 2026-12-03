@@ -1,0 +1,13 @@
+{
+  "framework": null,
+  "outputDirectory": "public",
+  "functions": {
+    "api/panda.js": {"includeFiles": "staff/*.html"}
+  },
+  "rewrites": [
+    {"source": "/staff.html", "destination": "/api/panda?pandaRoute=/staff.html"},
+    {"source": "/staff-menu.html", "destination": "/api/panda?pandaRoute=/staff-menu.html"},
+    {"source": "/staff-login", "destination": "/api/panda?pandaRoute=/staff-login"},
+    {"source": "/api/menu", "destination": "/api/panda?pandaRoute=/api/menu"}
+  ]
+}
