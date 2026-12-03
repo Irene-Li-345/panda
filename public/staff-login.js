@@ -1,7 +1,7 @@
 const params = new URLSearchParams(location.search);
 document.getElementById('next').value = params.get('next') === 'menu' ? 'menu' : '';
 const messages = new Map([
-  ['invalid', ['密码不正确，请重试。', 'Incorrect PIN. Try again.']],
+  ['invalid', ['密码不正确，请重试。', 'Incorrect password. Try again.']],
   ['locked', ['尝试次数过多，请稍后再试。', 'Too many attempts. Try again in a few minutes.']],
   ['unavailable', ['员工登录暂不可用。', 'Staff sign-in is unavailable.']],
 ]);

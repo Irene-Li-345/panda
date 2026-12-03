@@ -33,31 +33,33 @@ async function staffLogin(req, res, store) {
   if (!store && failedAttempts >= 8) return go('/staff-login.html?status=locked');
   const configured = process.env.PANDA_STAFF_PIN ??
     (fs.existsSync(pinPath) ? fs.readFileSync(pinPath, 'utf8').trim() : '');
-  if (!/^\d{6}$/.test(configured) || (store && !store.configured)) {
+  if ((store && !store.configured) || (!store?.authenticate && !/^\d{6}$/.test(configured))) {
     return go('/staff-login.html?status=unavailable');
   }
   let body = '';
   for await (const chunk of req) {
-    if (body.length + chunk.length > 256) return go('/staff-login.html?status=invalid');
+    if (body.length + chunk.length > 2048) return go('/staff-login.html?status=invalid');
     body += chunk;
   }
   const form = new URLSearchParams(body);
   const pin = form.get('pin') ?? '';
   const retry = form.get('next') === 'menu' ? '&next=menu' : '';
-  if (store ? !await store.allowAttempt() : failedAttempts >= 8) {
+  if (store?.allowAttempt ? !await store.allowAttempt() : !store && failedAttempts >= 8) {
     return go('/staff-login.html?status=locked');
   }
-  if (!/^\d{6}$/.test(pin) || !crypto.timingSafeEqual(Buffer.from(pin), Buffer.from(configured))) {
-    failedAttempts++;
+  const valid = store?.authenticate ? store.authenticate(pin)
+    : /^\d{6}$/.test(pin) && crypto.timingSafeEqual(Buffer.from(pin), Buffer.from(configured));
+  if (!valid) {
+    if (!store) failedAttempts++;
     return go('/staff-login.html?status=invalid' + retry);
   }
   failedAttempts = 0;
   for (const [token, expires] of staffSessions) {
     if (expires <= now) staffSessions.delete(token);
   }
-  const token = crypto.randomBytes(32).toString('hex');
-  if (store) await store.saveSession(token, sessionDuration / 1000);
-  else staffSessions.set(token, now + sessionDuration);
+  const token = store?.createSession ? store.createSession(now + sessionDuration) : crypto.randomBytes(32).toString('hex');
+  if (store?.saveSession) await store.saveSession(token, sessionDuration / 1000);
+  else if (!store) staffSessions.set(token, now + sessionDuration);
   const next = form.get('next') === 'menu' ? '/staff-menu.html' : '/staff.html';
   return go(next, {'Set-Cookie': `panda_staff=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=28800${store ? '; Secure' : ''}`});
 }
@@ -113,6 +115,7 @@ async function handleRequest(req, res, store) {
       if (req.method === 'GET') return json(200, store ? await store.readMenu() ?? initialMenu() : readMenu());
       if (req.method !== 'PUT') return json(405, {error: 'Method not allowed'});
       if (!await signedIn(req, store)) return json(401, {error: 'Staff sign-in required'});
+      if (store && !store.saveMenu) return json(503, {error: 'Menu editing requires shared storage'});
       if (req.headers['content-type'] !== 'application/json') return json(415, {error: 'Expected JSON'});
       let size = 0;
       const chunks = [];

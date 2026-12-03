@@ -1,7 +1,9 @@
+const {createHmac, timingSafeEqual} = require('node:crypto');
 const {handleRequest} = require('../server.cjs');
 
 const {UPSTASH_REDIS_REST_URL: url, UPSTASH_REDIS_REST_TOKEN: token} = process.env;
 const prefix = `panda:${process.env.VERCEL_ENV || 'development'}:`;
+const passphrase = process.env.PANDA_STAFF_PASSPHRASE;
 
 async function redis(...command) {
   const response = await fetch(url, {
@@ -46,11 +48,34 @@ const store = {
   },
 };
 
+function signature(purpose, value) {
+  return createHmac('sha256', passphrase).update(prefix + purpose + ':' + value).digest('hex');
+}
+
+const statelessStore = {
+  configured: Boolean(passphrase && passphrase.length >= 24 && passphrase.length <= 128),
+  authenticate(value) {
+    return timingSafeEqual(Buffer.from(signature('login', value)), Buffer.from(signature('login', passphrase)));
+  },
+  createSession(expires) {
+    const expiry = expires.toString(16).padStart(12, '0');
+    return expiry + signature('session', expiry).slice(0, 52);
+  },
+  hasSession(session) {
+    if (!this.configured) return false;
+    const expires = Number.parseInt(session.slice(0, 12), 16);
+    return expires > Date.now()
+      && timingSafeEqual(Buffer.from(session), Buffer.from(this.createSession(expires)));
+  },
+  readMenu: store.readMenu.bind(store),
+  saveMenu: store.configured ? store.saveMenu : null,
+};
+
 const routes = new Set(['/staff.html', '/staff-menu.html', '/staff-login', '/api/menu']);
 
 module.exports = (req, res) => {
   const route = new URL(req.url, 'http://localhost').searchParams.get('pandaRoute');
   if (!routes.has(route)) return res.writeHead(404).end();
   req.url = route;
-  return handleRequest(req, res, store);
+  return handleRequest(req, res, passphrase ? statelessStore : store);
 };

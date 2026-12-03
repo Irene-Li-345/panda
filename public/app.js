@@ -461,6 +461,11 @@ async function saveMenu(updated) {
       bilingual(status, '其他员工已更新菜单，请检查后重试。', 'Another staff tab updated the menu. Review and try again.');
       return false;
     }
+    if (response.status === 503) {
+      const status = $('dish-dialog').open ? $('dish-form-error') : $('menu-editor-status');
+      bilingual(status, '保存菜单需要共享存储。', 'Saving menu changes requires shared storage.');
+      return false;
+    }
     if (!response.ok) throw Error('Menu update failed');
     applySharedMenu(await response.json());
   } catch {

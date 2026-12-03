@@ -28,7 +28,12 @@ Import this repository with the repository root as the project directory. The
 included Vercel configuration serves `public` and sends the staff pages, staff
 login, and menu API to a Node.js function.
 
-Connect an Upstash Redis database to the project. Set
+`PANDA_STAFF_PASSPHRASE` enables staff sign-in without Redis. Use a randomly
+generated password of 24 to 128 characters. Set it in the Vercel Production
+environment and redeploy. Changing the password invalidates existing signed
+sessions. Without Redis, update the hosted menu through Git and redeploy.
+
+For staff menu editing, connect an Upstash Redis database to the project. Set
 `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, and a six-digit
 `PANDA_STAFF_PIN` in the Vercel environment, then deploy. Vercel stores staff
 sessions, login attempts, and menu edits in Redis. Without these settings the
