@@ -4,6 +4,11 @@ const {handleRequest} = require('../server.cjs');
 const {UPSTASH_REDIS_REST_URL: url, UPSTASH_REDIS_REST_TOKEN: token} = process.env;
 const prefix = `panda:${process.env.VERCEL_ENV || 'development'}:`;
 const passphrase = process.env.PANDA_STAFF_PASSPHRASE;
+const pin = process.env.PANDA_STAFF_PIN;
+const signingSecret = process.env.PANDA_STAFF_SESSION_SECRET;
+const prototypePin = !(url && token) && /^\d{6}$/.test(pin ?? '')
+  && /^[a-f0-9]{64}$/i.test(signingSecret ?? '');
+const credential = prototypePin ? pin : passphrase;
 
 async function redis(...command) {
   const response = await fetch(url, {
@@ -49,17 +54,18 @@ const store = {
 };
 
 function signature(purpose, value) {
-  return createHmac('sha256', passphrase).update(prefix + purpose + ':' + value).digest('hex');
+  return createHmac('sha256', prototypePin ? signingSecret : passphrase)
+    .update(prefix + purpose + ':' + value).digest('hex');
 }
 
 const statelessStore = {
-  configured: Boolean(passphrase && passphrase.length >= 24 && passphrase.length <= 128),
+  configured: prototypePin || Boolean(passphrase && passphrase.length >= 24 && passphrase.length <= 128),
   authenticate(value) {
-    return timingSafeEqual(Buffer.from(signature('login', value)), Buffer.from(signature('login', passphrase)));
+    return timingSafeEqual(Buffer.from(signature('login', value)), Buffer.from(signature('login', credential)));
   },
   createSession(expires) {
     const expiry = expires.toString(16).padStart(12, '0');
-    return expiry + signature('session', expiry).slice(0, 52);
+    return expiry + signature('session', expiry + ':' + credential).slice(0, 52);
   },
   hasSession(session) {
     if (!this.configured) return false;
@@ -77,5 +83,5 @@ module.exports = (req, res) => {
   const route = new URL(req.url, 'http://localhost').searchParams.get('pandaRoute');
   if (!routes.has(route)) return res.writeHead(404).end();
   req.url = route;
-  return handleRequest(req, res, passphrase ? statelessStore : store);
+  return handleRequest(req, res, prototypePin || passphrase ? statelessStore : store);
 };

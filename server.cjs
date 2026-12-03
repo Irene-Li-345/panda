@@ -30,7 +30,7 @@ async function staffLogin(req, res, store) {
     failedAttempts = 0;
     attemptReset = now + attemptWindow;
   }
-  if (!store && failedAttempts >= 8) return go('/staff-login.html?status=locked');
+  if (!store?.allowAttempt && failedAttempts >= 8) return go('/staff-login.html?status=locked');
   const configured = process.env.PANDA_STAFF_PIN ??
     (fs.existsSync(pinPath) ? fs.readFileSync(pinPath, 'utf8').trim() : '');
   if ((store && !store.configured) || (!store?.authenticate && !/^\d{6}$/.test(configured))) {
@@ -44,13 +44,13 @@ async function staffLogin(req, res, store) {
   const form = new URLSearchParams(body);
   const pin = form.get('pin') ?? '';
   const retry = form.get('next') === 'menu' ? '&next=menu' : '';
-  if (store?.allowAttempt ? !await store.allowAttempt() : !store && failedAttempts >= 8) {
+  if (store?.allowAttempt ? !await store.allowAttempt() : failedAttempts >= 8) {
     return go('/staff-login.html?status=locked');
   }
   const valid = store?.authenticate ? store.authenticate(pin)
     : /^\d{6}$/.test(pin) && crypto.timingSafeEqual(Buffer.from(pin), Buffer.from(configured));
   if (!valid) {
-    if (!store) failedAttempts++;
+    if (!store?.allowAttempt) failedAttempts++;
     return go('/staff-login.html?status=invalid' + retry);
   }
   failedAttempts = 0;
