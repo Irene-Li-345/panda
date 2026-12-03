@@ -13,6 +13,8 @@ button:disabled{cursor:default;opacity:.5}
 button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
 header,footer{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:17px max(5vw,20px);border-bottom:1px solid var(--line)}
 nav,.brand{display:flex;align-items:center;gap:22px}
+.home-header nav{margin-inline-start:auto}
+.staff-entry{flex:none}
 .brand{font:700 1.4rem "Playfair Display",Georgia,serif;gap:10px;white-space:nowrap}
 .brand-logo{background:var(--logo-backdrop);display:block;width:44px;height:40px;object-fit:contain;border-radius:5px;flex:none}
 .button{display:inline-block;border:1px solid var(--primary);background:var(--primary);color:white;border-radius:5px;padding:11px 19px;font-weight:700;text-align:center}
@@ -95,6 +97,7 @@ dialog::backdrop{background:var(--scrim)}
 #menu-update{margin:16px max(5vw,20px) 0}
 @media(max-width:720px){
   header{padding:12px 16px;flex-wrap:wrap}nav{gap:12px;flex-wrap:wrap}
+  .home-header nav{order:1;width:100%;margin-inline-start:0}
   .hero,.layout{grid-template-columns:1fr}.hero-photo{min-height:215px}.hero-copy{padding:36px 20px}
   .section{padding-top:32px;padding-bottom:32px}.cart{position:static}
   .visit{flex-direction:column}.dish-action{flex-direction:column;align-items:end}
