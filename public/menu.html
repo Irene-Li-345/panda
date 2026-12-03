@@ -13,7 +13,10 @@
     <p id="menu-update" class="muted" role="status"></p>
     <section id="menu" class="menu section">
       <p class="eyebrow">Order for pickup</p><h1>The menu</h1><p class="muted">Pick up &amp; dine in only · No delivery. Sample menu and prices.</p>
-      <div class="layout"><div><label class="search">Search the menu<input id="search" type="search" placeholder="Find a dish"></label><div id="filters" aria-label="Menu categories"></div><div id="dishes"></div></div>
+      <label class="search">Search the menu<input id="search" type="search" placeholder="Find a dish"></label>
+      <div id="category-browser"><p class="muted">Choose a category to explore. Images are temporary illustrations.</p><div id="filters" role="group" aria-label="Menu categories"></div></div>
+      <div id="category-detail" hidden><button id="back-categories" type="button">All categories</button><h2 id="category-title" tabindex="-1">All</h2></div>
+      <div class="layout" id="menu-results" hidden><div><div id="dishes" aria-live="polite"></div></div>
       <aside class="cart"><h3>Your order</h3><p class="muted">Pickup only · About 15 min</p><div id="cart-items"></div><div class="total"><span>Subtotal</span><strong id="total">$0.00</strong></div><p class="muted">$15 minimum for cards and Apple Pay.</p><button class="button" id="checkout" disabled>Continue to checkout</button></aside></div>
     </section>
   </main>

@@ -39,6 +39,7 @@ const staffCategories = availableCategories;
 const escapeHtml = value => String(value).replace(/[&<>"']/g, character => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[character]);
+const popularDishIds = new Set(['dumplings', 'tso', 'rice']);
 const $ = id => document.getElementById(id);
 const paletteToggle = $('palette-toggle');
 const paletteKey = 'panda-prototype-theme';
@@ -76,6 +77,7 @@ const lines = () => menu.filter(([id]) => cart.has(id)).map(
   ([id, name, , , price, chinese]) => ({name, price, chinese, quantity: cart.get(id)})
 );
 let category = 'All';
+let selectedCategoryCard;
 let challenge;
 let countdown;
 let audio;
@@ -86,8 +88,8 @@ let seen = new Set();
 
 function showMenu() {
   const query = $('search').value.trim().toLowerCase();
-  const matches = menu.filter(([, name, group, , , chinese]) =>
-    (category === 'All' || group === category) &&
+  const matches = menu.filter(([id, name, group, , , chinese]) =>
+    (category === 'All' || group === category || (category === 'Popular' && popularDishIds.has(id))) &&
     (name.toLowerCase().includes(query) || (chinese || '').includes(query)));
   const lunchNote = category === 'Luncheon Special'
     ? '<p>Served daily until 3:00 PM with pork fried rice. White rice on request.</p>' : '';
@@ -98,6 +100,25 @@ function showMenu() {
       <div class="dish-action"><strong>${money(price)}</strong>
       <button data-add="${escapeHtml(id)}" aria-label="Add ${escapeHtml(name)}">+ Add</button></div></article>`
   ).join('') || '<p>No dishes match your search.</p>');
+}
+
+function openCategory(group, focusHeading = false) {
+  category = group;
+  $('category-browser').hidden = true;
+  $('category-detail').hidden = false;
+  $('menu-results').hidden = false;
+  $('category-title').textContent = group === 'All' ? 'All dishes' : group;
+  showMenu();
+  if (focusHeading) $('category-title').focus();
+}
+
+function showCategories() {
+  $('search').value = '';
+  category = 'All';
+  $('category-browser').hidden = false;
+  $('category-detail').hidden = true;
+  $('menu-results').hidden = true;
+  selectedCategoryCard?.focus();
 }
 
 function showCart() {
@@ -356,7 +377,7 @@ function showEditableMenu() {
   });
   $('menu-groups').replaceChildren(...groupOptions);
   const query = $('editor-search').value.trim().toLowerCase();
-  const matches = menu.filter(([, name, group, , , chinese]) =>
+  const matches = menu.filter(([id, name, group, , , chinese]) =>
     (!editorCategory || editorCategory === group) &&
     [name, chinese || kitchenNames[name] || ''].some(value => value.toLowerCase().includes(query)));
   const pageCount = Math.max(1, Math.ceil(matches.length / editorPageSize));
@@ -564,19 +585,22 @@ if ($('editable-menu')) {
 }
 
 function showFilters() {
-  const groups = availableCategories();
-  if (!groups.includes(category)) category = 'All';
+  const groups = ['Popular', ...availableCategories()];
+  if (category !== 'All' && !groups.includes(category)) openCategory('All');
   $('filters').replaceChildren();
+  const imageGroups = ['All', 'Popular', ...menuCategories.filter(group => group !== 'Other' && group !== 'Luncheon Special'), 'Luncheon Special', 'Other'];
   for (const group of new Set(['All', ...groups])) {
+    const parent = Object.keys(splitCategories).find(name => splitCategories[name].includes(group));
+    const index = Math.max(0, imageGroups.indexOf(parent ?? group));
     const button = document.createElement('button');
-    button.textContent = group;
-    button.setAttribute('aria-pressed', String(group === category));
+    button.className = 'category-card';
+    button.type = 'button';
+    button.setAttribute('aria-label', `Browse ${group === 'All' ? 'all dishes' : group}`);
+    button.innerHTML = `<span class="category-image" aria-hidden="true" style="background-position:${(index % 4) * 100 / 3}% ${Math.floor(index / 4) * 25}%"></span><span class="category-name">${escapeHtml(group)}</span><span class="category-hint">Explore dishes</span>`;
     button.onclick = () => {
-      category = group;
-      for (const filter of $('filters').children) {
-        filter.setAttribute('aria-pressed', String(filter === button));
-      }
-      showMenu();
+      selectedCategoryCard = button;
+      $('search').value = '';
+      openCategory(group, true);
     };
     $('filters').append(button);
   }
@@ -603,7 +627,11 @@ function updateCustomerMenu(updated) {
 
 if (!kitchen && $('menu')) {
   showFilters();
-  $('search').oninput = showMenu;
+  $('back-categories').onclick = showCategories;
+  $('search').oninput = () => {
+    if (!$('search').value.trim() && category === 'All') showCategories();
+    else openCategory(category);
+  };
   $('dishes').onclick = event => {
     const button = event.target.closest('[data-add]');
     if (button) changeQuantity(button.dataset.add, 1);
