@@ -6,6 +6,7 @@
   <title>Home · Panda Bistro</title>
   <link rel="stylesheet" href="style.css">
   <script src="app.js" defer></script>
+  <script src="announcement.js" defer></script>
 </head>
 <body>
   <header class="home-header">
@@ -23,6 +24,13 @@
       <div class="hero-copy"><p class="eyebrow">Chinese restaurant · Lambertville, NJ</p><h1>Panda Bistro</h1><p class="cuisine">Fine Szechuan, Cantonese, and Hunan cuisines</p><p class="lead">Fresh flavors and a cozy dining experience await!</p><a class="button" href="menu.html">Explore the menu</a><p class="pickup">Pick up &amp; dine in only · No delivery</p></div>
       <div class="hero-photo" role="img" aria-label="Restaurant interior"></div>
     </section>
+    <!-- Announcement space; intentionally blank until a message is ready. -->
+    <div class="announcement-banner" id="announcement" tabindex="-1">
+      <div class="announcement-copy" hidden>
+        <h2 id="announcement-title"></h2>
+        <p id="announcement-message"></p>
+      </div>
+    </div>
   </main>
   <footer><strong>Panda Bistro</strong><span>Prototype · No real orders or texts</span><button type="button" id="palette-toggle" aria-pressed="false">Original colors</button></footer>
   <dialog id="dialog"><div class="dialog-head"><h3 id="dialog-title">Pickup checkout</h3><button id="close" aria-label="Close checkout">×</button></div><div id="checkout-content"></div></dialog>
