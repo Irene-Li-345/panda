@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Staff sign-in · Panda Bistro</title>
+  <link rel="stylesheet" href="staff.css">
+  <script src="staff-login.js" defer></script>
+</head>
+<body>
+  <header><a class="brand" href="./"><img class="brand-logo" src="panda-logo.png" alt="" width="44" height="40">Panda Bistro</a></header>
+  <main id="kitchen" class="section">
+    <section class="ticket" style="max-width:420px;margin-inline:auto">
+      <h2><span class="zh" lang="zh-Hans">员工登录</span><span class="en">Staff sign-in</span></h2>
+      <form method="post" action="/staff-login">
+        <input type="hidden" name="next" id="next">
+        <label><span class="zh" lang="zh-Hans">六位数字密码</span><span class="en">Six-digit PIN</span>
+          <input name="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autofocus>
+        </label>
+        <p class="error" id="login-error" role="alert" hidden></p>
+        <button class="button"><span class="zh" lang="zh-Hans">登录</span><span class="en">Sign in</span></button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

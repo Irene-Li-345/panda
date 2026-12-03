@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manage Menu · Panda Bistro</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="stylesheet" href="staff.css">
+  <script src="staff-app.js" defer></script>
+</head>
+<body>
+  <header><a class="brand" href="./"><img class="brand-logo" src="panda-logo.png" alt="" width="44" height="40">Panda Bistro</a></header>
+  <main id="kitchen" class="section">
+    <h1><span class="zh" lang="zh-Hans">管理菜单</span><span class="en">Manage menu</span></h1>
+    <a class="button" href="staff.html#order-history"><span class="zh" lang="zh-Hans">返回订单历史</span><span class="en">Back to order history</span></a>
+    <div class="catalog-toolbar">
+      <label><span class="zh" lang="zh-Hans">搜索菜品</span><span class="en">Search dishes</span><input id="editor-search" type="search"></label>
+      <button type="button" id="add-dish"><span class="zh" lang="zh-Hans">添加菜品</span><span class="en">Add dish</span></button>
+    </div>
+    <div id="editor-categories" class="catalog-categories" role="group" aria-label="类别 / Categories"></div>
+    <dialog id="dish-dialog" aria-labelledby="dish-form-title">
+      <form id="dish-form">
+        <h2 id="dish-form-title"></h2>
+        <p id="dish-form-error" class="error" role="alert"></p>
+        <label><span class="zh" lang="zh-Hans">英文菜名</span><span class="en">Dish name in English</span><input name="english" required maxlength="80"></label>
+        <label><span class="zh" lang="zh-Hans">中文菜名</span><span class="en">Dish name in Chinese (optional)</span><input name="chinese" maxlength="80"></label>
+        <label><span class="zh" lang="zh-Hans">类别</span><span class="en">Category</span><input name="group" required maxlength="40" list="menu-groups"></label>
+        <datalist id="menu-groups"></datalist>
+        <label><span class="zh" lang="zh-Hans">描述</span><span class="en">Description (optional)</span><input name="description" maxlength="160"></label>
+        <label><span class="zh" lang="zh-Hans">价格（美元）</span><span class="en">Price in dollars</span><input name="price" type="number" min="0" max="999.99" step="0.01" required></label>
+        <button class="button" type="submit"><span class="zh" lang="zh-Hans">保存菜品</span><span class="en">Save dish</span></button>
+        <button type="button" id="cancel-dish"><span class="zh" lang="zh-Hans">取消</span><span class="en">Cancel</span></button>
+      </form>
+    </dialog>
+    <p id="menu-editor-status" role="status"></p>
+    <p id="menu-result-count" class="muted" aria-live="polite"></p>
+    <table class="catalog-table">
+      <thead><tr>
+        <th scope="col"><span class="zh" lang="zh-Hans">菜品</span><span class="en">Dish</span></th>
+        <th scope="col"><span class="zh" lang="zh-Hans">价格</span><span class="en">Price</span></th>
+        <th scope="col"><span class="zh" lang="zh-Hans">操作</span><span class="en">Actions</span></th>
+      </tr></thead>
+      <tbody id="editable-menu"></tbody>
+    </table>
+    <div class="staff-actions">
+      <button type="button" id="editor-previous"><span class="zh" lang="zh-Hans">上一页</span><span class="en">Previous</span></button>
+      <button type="button" id="editor-next"><span class="zh" lang="zh-Hans">下一页</span><span class="en">Next</span></button>
+    </div>
+  </main>
+  <footer><strong>Panda Bistro</strong><span>Prototype · No real orders or texts</span><button type="button" id="palette-toggle" aria-pressed="false">Original colors</button></footer>
+</body>
+</html>
