@@ -594,7 +594,7 @@ function showFilters() {
   if (category !== 'All' && !groups.includes(category)) openCategory('All');
   $('filters').replaceChildren();
   const imageGroups = ['All', 'Popular', ...menuCategories.filter(group => group !== 'Other' && group !== 'Luncheon Special'), 'Luncheon Special', 'Other'];
-  for (const group of new Set(['All', ...groups])) {
+  for (const group of new Set(groups)) {
     const parent = Object.keys(splitCategories).find(name => splitCategories[name].includes(group));
     const index = Math.max(0, imageGroups.indexOf(parent ?? group));
     const button = document.createElement('button');
