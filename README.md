@@ -1,6 +1,6 @@
 # Panda Bistro
 
-A pickup-only prototype with sample menu items, a simulated phone verification
+A pickup-only prototype with the photographed restaurant menu, a simulated phone verification
 step, and a kitchen screen that updates without staff acknowledgment.
 
 ## Try it locally
@@ -15,7 +15,7 @@ of about 15 minutes. The kitchen should see a ticket and hear up to five chimes.
 Menu edits are saved to the local server and shared across browser profiles
 connected to it. An open customer menu refreshes every few seconds. Orders
 and the pause switch are stored in the browser. This prototype uses
-sample prices, an always-open schedule unless paused, and pay at pickup. It
+prices transcribed from the supplied menu photos, an always-open schedule unless paused, and pay at pickup. It
 does not store phone numbers, send texts, or support separate devices. The
 staff screen and menu editor require a six-digit PIN. Set `PANDA_STAFF_PIN`
 or put the PIN in the ignored `.panda-staff-pin` file in the project root.
@@ -23,6 +23,12 @@ The local preview uses HTTP on loopback. Staff sessions expire after eight hours
 or when the server restarts.
 
 ## Deploy on Vercel
+
+Menu entries are maintained in `regular-menu.json`, `second-menu-page.json`, and
+`lunch-menu.json`. Run `node build-menu.cjs` after editing them to refresh the
+browser defaults in `public/menu-data.js`; Vercel also runs this during its build.
+Sizes and noodle/filling options have distinct entries so cart prices remain
+unambiguous. Existing menus saved through Staff remain authoritative over defaults.
 
 Import this repository with the repository root as the project directory. The
 included Vercel configuration serves `public` and sends the staff pages, staff

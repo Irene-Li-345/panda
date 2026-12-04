@@ -9,17 +9,11 @@ const splitCategories = {
   'Chow Fun or Mein Fun': ['Chow Fun', 'Mein Fun'],
 };
 const splitCategory = group => Object.hasOwn(splitCategories, group) ? splitCategories[group] : undefined;
-const defaultMenu = [
-  ['scallion', 'Scallion Pancakes', 'Appetizers', 'Crisp, flaky pancakes with dipping sauce.', 625],
-  ['dumplings', 'Dumplings', 'Appetizers', 'Six pan-fried dumplings with ginger soy.', 795],
-  ['tso', 'General Tso’s Chicken', 'Poultry', 'Crispy chicken in a sweet, spicy sauce.', 1495],
-  ['broccoli', 'Beef with Broccoli', 'Beef', 'Sliced beef and broccoli in savory brown sauce.', 1595],
-  ['lomein', 'Vegetable Lo Mein', 'Lo Mein', 'Wok-tossed noodles with mixed vegetables.', 1095],
-  ['rice', 'Chicken Fried Rice', 'Fried Rice', 'Wok-fried rice with chicken, egg and vegetables.', 1125],
-];
-const menuKey = 'panda-prototype-menu';
-const normalizeMenu = dishes => dishes.map(dish => {
-  if (dish[0] === 'dumplings' && dish[1] === 'Pork Dumplings') dish = [dish[0], 'Dumplings', ...dish.slice(2)];
+const defaultMenu = globalThis.PANDA_MENU;
+// Retire the original prototype entries, including copies in saved Staff menus.
+// The photographed dishes have separate IDs and remain available.
+const retiredSampleIds = new Set(['scallion', 'dumplings', 'tso', 'broccoli', 'lomein', 'rice']);
+const normalizeMenu = dishes => dishes.filter(dish => !retiredSampleIds.has(dish[0])).map(dish => {
   const split = splitCategory(dish[2]);
   if (split) {
     const group = split.find(name => dish[1].toLowerCase().includes(name.toLowerCase())) ?? split[0];
@@ -30,7 +24,9 @@ const normalizeMenu = dishes => dishes.map(dish => {
   updated[2] = defaultMenu.find(item => item[0] === dish[0])?.[2] ?? dish[2];
   return updated;
 });
-const loadMenu = () => normalizeMenu(JSON.parse(localStorage.getItem(menuKey)) ?? defaultMenu);
+// Shared staff edits arrive through the API; obsolete sample menus in browser
+// storage must not replace the photographed menu on a fresh visit.
+const loadMenu = () => normalizeMenu(defaultMenu);
 let menu = loadMenu();
 let sharedRevision = -1;
 let savingMenu = false;
@@ -39,7 +35,28 @@ const staffCategories = availableCategories;
 const escapeHtml = value => String(value).replace(/[&<>"']/g, character => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[character]);
-const popularDishIds = new Set(['dumplings', 'tso', 'rice']);
+// Restaurant-selected favorites reference the regular menu, including all sizes.
+const popularDishIds = new Set([
+  'dinner-1-0-0', 'dinner-1-0-1', // Wonton Soup
+  'dinner-9-0-0', // Egg Roll
+  'dinner-13-0-0', // Fried Chicken Wings
+  'dinner-20-0-0', // Crab Rangoon
+  'dinner-27-0-0', 'dinner-27-0-1', // Boneless Honey Ribs
+  'dinner-28-0-0', 'dinner-28-0-1', // BBQ Ribs
+  'dinner-71-0-0', // Mixed Vegetable Delight
+  'dinner-76-0-0', // Roast Pork with Broccoli
+  'dinner-87-0-0', // Chicken with Broccoli
+  'dinner-90-0-0', // Sweet & Sour Chicken
+  'dinner-102-0-0', // Pepper Steak with Onion
+  'dinner-103-0-0', // Beef with Broccoli
+  'page2-115', // Shrimp with Broccoli
+  'page2-d', // Steamed Chicken with Broccoli
+  'page2-s1', // General Tso's Chicken
+  'page2-s2', // Sesame Chicken
+  'page2-s4', // Crispy Chicken with Orange Flavor
+  'page2-s17', // Dragon & Phoenix
+  'page2-s18', // Singapore Noodles (no white rice)
+]);
 const $ = id => document.getElementById(id);
 const paletteToggle = $('palette-toggle');
 const paletteKey = 'panda-prototype-theme';
@@ -92,14 +109,16 @@ function showMenu() {
     (category === 'All' || group === category || (category === 'Popular' && popularDishIds.has(id))) &&
     (name.toLowerCase().includes(query) || (chinese || '').includes(query)));
   const lunchNote = category === 'Luncheon Special'
-    ? '<p>Served daily until 3:00 PM with pork fried rice. White rice on request.</p>' : '';
+    ? '<p>Served 6 days a week until 3:00 PM with pork fried rice. White rice on request.</p>' : '';
   $('dishes').innerHTML = lunchNote + (matches.map(([id, name, , description, price, chinese]) =>
     `<article class="dish"><div><strong>${escapeHtml(name)}</strong>
       ${chinese ? `<p lang="zh">${escapeHtml(chinese)}</p>` : ''}
       ${description ? `<p>${escapeHtml(description)}</p>` : ''}</div>
       <div class="dish-action"><strong>${money(price)}</strong>
       <button data-add="${escapeHtml(id)}" aria-label="Add ${escapeHtml(name)}">+ Add</button></div></article>`
-  ).join('') || '<p>No dishes match your search.</p>');
+  ).join('') || (category === 'Popular' && !query
+    ? '<p>Popular dishes will be added soon.</p>'
+    : '<p>No dishes match your search.</p>'));
 }
 
 function openCategory(group, focusHeading = false) {

@@ -67,7 +67,7 @@ const types = {html: 'text/html; charset=utf-8', js: 'text/javascript; charset=u
   css: 'text/css; charset=utf-8', png: 'image/png'};
 
 function initialMenu() {
-  return {revision: 0, dishes: null, additions: [...lunchMenu, ...regularMenu, ...secondMenuPage]};
+  return {revision: 0, dishes: [...regularMenu, ...secondMenuPage, ...lunchMenu]};
 }
 
 function readMenu() {
