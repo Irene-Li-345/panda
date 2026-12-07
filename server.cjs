@@ -64,7 +64,7 @@ async function staffLogin(req, res, store) {
   return go(next, {'Set-Cookie': `panda_staff=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=28800${store ? '; Secure' : ''}`});
 }
 const types = {html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8',
-  css: 'text/css; charset=utf-8', png: 'image/png'};
+  css: 'text/css; charset=utf-8', png: 'image/png', ttf: 'font/ttf'};
 
 function initialMenu() {
   return {revision: 0, dishes: [...regularMenu, ...secondMenuPage, ...lunchMenu]};
@@ -143,7 +143,7 @@ async function handleRequest(req, res, store) {
       return json(200, updated);
     }
     const file = route === '/' ? 'index.html' : route.slice(1);
-    if (req.method !== 'GET' || !/^[a-z0-9-]+\.(html|js|css|png)$/.test(file)) {
+    if (req.method !== 'GET' || !/^[a-z0-9-]+\.(html|js|css|png|ttf)$/.test(file)) {
       return res.writeHead(404).end();
     }
     const directory = file === 'staff.html' || file === 'staff-menu.html' ? 'staff' : 'public';

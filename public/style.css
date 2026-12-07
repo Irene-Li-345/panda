@@ -42,7 +42,10 @@ button:not(.button){border:1px solid var(--border);border-radius:5px;background:
 #filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin:24px 0 0}
 #filters .category-card{display:flex;flex-direction:column;align-items:center;padding:0 0 22px;overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:8px;text-align:center;box-shadow:0 3px 12px #20352208;transition:transform .18s,box-shadow .18s;color:var(--ink)}
 #filters .category-card:hover{transform:translateY(-4px);box-shadow:0 8px 24px #20352218;border-color:var(--primary)}
-.category-image{display:block;width:100%;aspect-ratio:1;background-image:url('category-foods.png');background-size:400% 500%;background-repeat:no-repeat}
+@font-face{font-family:"Panda Calligraphy";src:url('category-calligraphy.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}
+.category-characters{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:1;padding:18px;color:#111;background:#fff;font-family:"Panda Calligraphy",KaiTi,"STKaiti","Kaiti SC","BiauKai",serif;font-size:clamp(64px,10vw,140px);font-weight:400;line-height:1.2;white-space:nowrap}
+.category-characters[data-length="2"]{font-size:clamp(42px,6vw,86px)}
+.category-characters[data-length="3"]{font-size:clamp(32px,4.5vw,64px)}
 .category-name{display:flex;align-items:center;justify-content:center;min-height:3.3em;padding:8px 14px 0;font-size:1.05rem;font-weight:700;line-height:1.3}
 .category-hint{font-size:.9rem;color:var(--muted);margin-top:6px}
 #category-detail{margin-top:24px}

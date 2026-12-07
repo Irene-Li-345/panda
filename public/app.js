@@ -9,6 +9,15 @@ const splitCategories = {
   'Chow Fun or Mein Fun': ['Chow Fun', 'Mein Fun'],
 };
 const splitCategory = group => Object.hasOwn(splitCategories, group) ? splitCategories[group] : undefined;
+const categoryCharacters = {
+  Popular: '热门', Soups: '汤', Appetizers: '小食', 'Fried Rice': '炒饭',
+  'Chow Mein': '炒面', 'Chop Suey': '杂碎', 'Lo Mein': '捞面',
+  'Chow Fun': '河粉', 'Mein Fun': '米粉', 'Moo Shu': '木须',
+  'Egg Foo Young': '芙蓉蛋', 'Vegetable Dishes': '蔬菜',
+  Pork: '猪', Poultry: '鸡', Beef: '牛', Seafood: '海鲜',
+  'Combination Platters': '套餐', 'Healthy Entrées': '清蒸',
+  'Chef’s Specials': '招牌', 'Luncheon Special': '午餐', Other: '其他',
+};
 const defaultMenu = globalThis.PANDA_MENU;
 // Retire the original prototype entries, including copies in saved Staff menus.
 // The photographed dishes have separate IDs and remain available.
@@ -612,15 +621,13 @@ function showFilters() {
   const groups = ['Popular', ...availableCategories()];
   if (category !== 'All' && !groups.includes(category)) openCategory('All');
   $('filters').replaceChildren();
-  const imageGroups = ['All', 'Popular', ...menuCategories.filter(group => group !== 'Other' && group !== 'Luncheon Special'), 'Luncheon Special', 'Other'];
   for (const group of new Set(groups)) {
-    const parent = Object.keys(splitCategories).find(name => splitCategories[name].includes(group));
-    const index = Math.max(0, imageGroups.indexOf(parent ?? group));
+    const characters = categoryCharacters[group] ?? '菜';
     const button = document.createElement('button');
     button.className = 'category-card';
     button.type = 'button';
     button.setAttribute('aria-label', `Browse ${group === 'All' ? 'all dishes' : group}`);
-    button.innerHTML = `<span class="category-image" aria-hidden="true" style="background-position:${(index % 4) * 100 / 3}% ${Math.floor(index / 4) * 25}%"></span><span class="category-name">${escapeHtml(group)}</span><span class="category-hint">Explore dishes</span>`;
+    button.innerHTML = `<span class="category-characters" lang="zh-Hans" aria-hidden="true" data-length="${characters.length}">${escapeHtml(characters)}</span><span class="category-name">${escapeHtml(group)}</span><span class="category-hint">Explore dishes</span>`;
     button.onclick = () => {
       selectedCategoryCard = button;
       $('search').value = '';
