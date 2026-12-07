@@ -51,6 +51,16 @@ button:not(.button){border:1px solid var(--border);border-radius:5px;background:
 .dish p{margin:3px 0;color:var(--muted)}
 .dish-action,.quantity{display:flex;align-items:center;gap:8px;white-space:nowrap}
 .dish-action button,.quantity button{min-width:40px;min-height:40px}
+.dish-with-sizes{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:24px;padding-block:20px}
+.dish-sizes{display:grid;grid-template-columns:1fr;gap:12px}
+.dish-size{display:grid;grid-template-columns:4.5em auto;align-items:center;gap:12px;min-width:0}
+.dish-size+.dish-size{border-top:1px solid var(--line);padding-top:12px}
+.dish-size-label{font-size:1.05rem;text-align:center}
+.dish-size-action{display:grid;grid-template-columns:auto 4.5em;align-items:center;gap:14px}
+.dish-size-action button{min-height:40px;min-width:64px}
+.dish-size-action strong{white-space:nowrap;text-align:right}
+.dish-size>p{grid-column:1/-1}
+@media(max-width:560px){.dish-with-sizes{grid-template-columns:1fr;gap:14px}.dish-sizes{justify-self:end}}
 .cart,.ticket{background:var(--white);border:1px solid var(--line);border-radius:8px;padding:20px}
 .cart{align-self:start;position:sticky;top:16px}
 .cart .button{width:100%}

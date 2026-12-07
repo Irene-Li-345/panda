@@ -104,20 +104,64 @@ let ringing;
 let currentTone;
 let seen = new Set();
 
+function groupDishSizes(dishes) {
+  const pairs = new Map();
+  for (const dish of dishes) {
+    const size = dish[1].match(/ \((Pint|Quart)\)$/);
+    if (!size) continue;
+    const key = JSON.stringify([dish[2], dish[1].slice(0, -size[0].length)]);
+    if (!pairs.has(key)) pairs.set(key, []);
+    pairs.get(key).push(dish);
+  }
+  const grouped = new Map();
+  for (const variants of pairs.values()) {
+    if (variants.length !== 2 || !variants.some(d => d[1].endsWith('(Pint)'))
+      || !variants.some(d => d[1].endsWith('(Quart)'))) continue;
+    variants.sort((a, b) => Number(a[1].endsWith('(Quart)')) - Number(b[1].endsWith('(Quart)')));
+    for (const dish of variants) grouped.set(dish[0], variants);
+  }
+  const emitted = new Set();
+  return dishes.flatMap(dish => {
+    const variants = grouped.get(dish[0]);
+    if (!variants) return [[dish]];
+    if (emitted.has(variants)) return [];
+    emitted.add(variants);
+    return [variants];
+  });
+}
+
 function showMenu() {
   const query = $('search').value.trim().toLowerCase();
-  const matches = menu.filter(([id, name, group, , , chinese]) =>
-    (category === 'All' || group === category || (category === 'Popular' && popularDishIds.has(id))) &&
-    (name.toLowerCase().includes(query) || (chinese || '').includes(query)));
+  const matches = groupDishSizes(menu.filter(([id, , group]) =>
+    category === 'All' || group === category || (category === 'Popular' && popularDishIds.has(id))))
+    .filter(variants => variants.some(([, name, , , , chinese]) =>
+      name.toLowerCase().includes(query) || (chinese || '').includes(query)));
   const lunchNote = category === 'Luncheon Special'
     ? '<p>Served 6 days a week until 3:00 PM with pork fried rice. White rice on request.</p>' : '';
-  $('dishes').innerHTML = lunchNote + (matches.map(([id, name, , description, price, chinese]) =>
-    `<article class="dish"><div><strong>${escapeHtml(name)}</strong>
+  $('dishes').innerHTML = lunchNote + (matches.map(variants => {
+    const [id, name, , description, price, chinese] = variants[0];
+    if (variants.length === 2) {
+      const title = name.replace(/ \((Pint|Quart)\)$/, '');
+      const chineseTitle = (chinese || '').replace(/（[大小]份）$/, '');
+      const sharedDescription = variants.every(d => d[3] === description);
+      return `<article class="dish dish-with-sizes"><div><strong>${escapeHtml(title)}</strong>
+        ${chineseTitle ? `<p lang="zh">${escapeHtml(chineseTitle)}</p>` : ''}
+        ${sharedDescription && description ? `<p>${escapeHtml(description)}</p>` : ''}</div>
+        <div class="dish-sizes" role="group" aria-label="${escapeHtml(title)} sizes">
+        ${variants.map(([sizeId, sizeName, , sizeDescription, sizePrice]) => {
+          const size = sizeName.endsWith('(Pint)') ? 'Pint' : 'Quart';
+          return `<div class="dish-size"><strong class="dish-size-label">${size}</strong>
+            <div class="dish-size-action"><button data-add="${escapeHtml(sizeId)}" aria-label="Add ${escapeHtml(sizeName)}">+ Add</button>
+            <strong>${money(sizePrice)}</strong></div>
+            ${!sharedDescription && sizeDescription ? `<p>${escapeHtml(sizeDescription)}</p>` : ''}</div>`;
+        }).join('')}</div></article>`;
+    }
+    return `<article class="dish"><div><strong>${escapeHtml(name)}</strong>
       ${chinese ? `<p lang="zh">${escapeHtml(chinese)}</p>` : ''}
       ${description ? `<p>${escapeHtml(description)}</p>` : ''}</div>
       <div class="dish-action"><strong>${money(price)}</strong>
-      <button data-add="${escapeHtml(id)}" aria-label="Add ${escapeHtml(name)}">+ Add</button></div></article>`
-  ).join('') || (category === 'Popular' && !query
+      <button data-add="${escapeHtml(id)}" aria-label="Add ${escapeHtml(name)}">+ Add</button></div></article>`;
+  }).join('') || (category === 'Popular' && !query
     ? '<p>Popular dishes will be added soon.</p>'
     : '<p>No dishes match your search.</p>'));
 }
