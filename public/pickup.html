@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Order Pickup · Panda Bistro</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="./"><img class="brand-logo" src="panda-logo.png" alt="" width="44" height="40">Panda Bistro</a>
+    <nav aria-label="Main navigation">
+      <a href="./">Home</a><a href="menu.html">Menu</a><a href="contact.html">Contact</a>
+      <a class="button small" href="pickup.html" aria-current="page">Order pickup</a>
+    </nav>
+  </header>
+  <main id="pickup-status" class="section">
+    <h1>Order pickup</h1>
+    <section class="ticket" aria-labelledby="pickup-message">
+      <h2 id="pickup-message">No orders pending</h2>
+      <p id="pickup-description">Would you like to place a pickup order?</p>
+      <div id="pickup-receipt" hidden>
+        <p><strong>Estimated time until pickup</strong></p>
+        <p><strong id="pickup-timer" role="timer" aria-live="off"></strong></p>
+        <ul id="pickup-items"></ul>
+      </div>
+      <a class="button" id="pickup-menu-link" href="menu.html">Browse the menu</a>
+    </section>
+  </main>
+  <footer><strong>Panda Bistro</strong><button type="button" id="palette-toggle" aria-pressed="false">Original colors</button></footer>
+</body>
+</html>

@@ -9,15 +9,6 @@ const splitCategories = {
   'Chow Fun or Mein Fun': ['Chow Fun', 'Mein Fun'],
 };
 const splitCategory = group => Object.hasOwn(splitCategories, group) ? splitCategories[group] : undefined;
-const categoryCharacters = {
-  Popular: '热门', Soups: '汤', Appetizers: '小食', 'Fried Rice': '炒饭',
-  'Chow Mein': '炒面', 'Chop Suey': '杂碎', 'Lo Mein': '捞面',
-  'Chow Fun': '河粉', 'Mein Fun': '米粉', 'Moo Shu': '木须',
-  'Egg Foo Young': '芙蓉蛋', 'Vegetable Dishes': '蔬菜',
-  Pork: '猪', Poultry: '鸡', Beef: '牛', Seafood: '海鲜',
-  'Combination Platters': '套餐', 'Healthy Entrées': '清蒸',
-  'Chef’s Specials': '招牌', 'Luncheon Special': '午餐', Other: '其他',
-};
 const defaultMenu = globalThis.PANDA_MENU;
 // Retire the original prototype entries, including copies in saved Staff menus.
 // The photographed dishes have separate IDs and remain available.
@@ -86,6 +77,7 @@ const money = cents => (cents / 100).toLocaleString('en-US', {style: 'currency',
 const time = value => new Intl.DateTimeFormat('en-US', {timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit'}).format(value);
 const cardPaymentNote = '$15 minimum for cards and Apple Pay.';
 const orderPrefix = 'panda-prototype-order:';
+const latestPickupKey = 'panda-prototype-latest-pickup';
 const kitchenNames = {
   'Scallion Pancakes': '葱油饼',
   Dumplings: '饺子',
@@ -241,10 +233,12 @@ function saveOrder() {
   challenge = undefined;
   cart.clear();
   showCart();
+  try { localStorage.setItem(latestPickupKey, number); } catch {}
   $('dialog-title').textContent = 'Order received';
   $('checkout-content').innerHTML = `<p><strong>Order #${number}</strong></p>
     <p>Pick up around <strong>${time(order.pickup)} ET</strong> in Lambertville, NJ.</p>
-    <p>Pickup only · Pay at pickup</p><p class="muted">${cardPaymentNote}</p><p class="muted">Demo confirmation saved. No text was sent.</p>
+    <p>Pickup only · Pay at pickup</p><p class="muted">${cardPaymentNote}</p><p class="muted">Simulated text confirmation · No text was sent.</p>
+    <p><a class="button" href="pickup.html#${number}">View order and pickup timer</a></p>
     <button class="button" id="done">Done</button>`;
   $('done').onclick = () => $('dialog').close();
   $('done').focus();
@@ -622,12 +616,18 @@ function showFilters() {
   if (category !== 'All' && !groups.includes(category)) openCategory('All');
   $('filters').replaceChildren();
   for (const group of new Set(groups)) {
-    const characters = categoryCharacters[group] ?? '菜';
     const button = document.createElement('button');
-    button.className = 'category-card';
+    button.className = 'button category-card';
     button.type = 'button';
     button.setAttribute('aria-label', `Browse ${group === 'All' ? 'all dishes' : group}`);
-    button.innerHTML = `<span class="category-characters" lang="zh-Hans" aria-hidden="true" data-length="${characters.length}">${escapeHtml(characters)}</span><span class="category-name">${escapeHtml(group)}</span><span class="category-hint">Explore dishes</span>`;
+    const english = document.createElement('span');
+    english.textContent = group;
+    const chinese = document.createElement('span');
+    chinese.className = 'customer-category-chinese';
+    chinese.lang = 'zh-Hans';
+    chinese.textContent = group === 'All' ? '全部菜品' : group === 'Popular' ? '热门菜品' :
+      (Object.hasOwn(chineseCategories, group) ? chineseCategories[group] : '自定义类别');
+    button.append(english, chinese);
     button.onclick = () => {
       selectedCategoryCard = button;
       $('search').value = '';
@@ -691,4 +691,49 @@ if ($('editable-menu') || (!kitchen && $('menu'))) {
   refreshSharedMenu();
   setInterval(refreshSharedMenu, 3000);
   window.addEventListener('focus', refreshSharedMenu);
+}
+
+let pickupEstimate;
+
+function updatePickupTimer() {
+  if ($('pickup-receipt').hidden) return;
+  const seconds = Math.max(0, Math.ceil((pickupEstimate - Date.now()) / 1000));
+  $('pickup-timer').textContent = seconds
+    ? Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
+    : 'Estimated pickup time has arrived';
+}
+
+function showPickupStatus() {
+  const requested = location.hash.slice(1);
+  const number = requested || localStorage.getItem(latestPickupKey);
+  const order = /^[A-Z0-9]{7}$/.test(number ?? '')
+    ? JSON.parse(localStorage.getItem(orderPrefix + number)) : null;
+  if (!order || (!requested && order.archived)) {
+    $('pickup-receipt').hidden = true;
+    $('pickup-message').textContent = requested ? 'Order unavailable' : 'No orders pending';
+    $('pickup-description').textContent = requested
+      ? 'Open this confirmation in the browser where you placed the order.'
+      : 'Would you like to place a pickup order?';
+    $('pickup-menu-link').textContent = 'Browse the menu';
+    return;
+  }
+  $('pickup-receipt').hidden = false;
+  $('pickup-message').textContent = 'Order #' + order.number;
+  $('pickup-description').textContent = 'Estimated pickup around ' + time(order.pickup) + ' ET · Lambertville, NJ';
+  const items = order.items.map(line => {
+    const item = document.createElement('li');
+    item.textContent = line.quantity + ' × ' + line.name;
+    return item;
+  });
+  $('pickup-items').replaceChildren(...items);
+  $('pickup-menu-link').textContent = 'Order again';
+  pickupEstimate = order.pickup;
+  updatePickupTimer();
+}
+
+if ($('pickup-status')) {
+  showPickupStatus();
+  setInterval(updatePickupTimer, 1000);
+  window.addEventListener('hashchange', showPickupStatus);
+  window.addEventListener('storage', showPickupStatus);
 }
