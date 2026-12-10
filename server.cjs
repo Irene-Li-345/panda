@@ -8,6 +8,8 @@ const secondMenuPage = require('./second-menu-page.json');
 const importedChineseNames = new Map([...regularMenu, ...secondMenuPage].map(dish => [dish[0], dish[5]]));
 
 const menuPath = path.join(__dirname, '.panda-menu.json');
+const announcementPath = path.join(__dirname, '.panda-announcement.json');
+const defaultAnnouncement = {title: '', message: ''};
 const pinPath = path.join(__dirname, '.panda-staff-pin');
 const staffSessions = new Map();
 const sessionDuration = 8 * 60 * 60 * 1000;
@@ -111,6 +113,38 @@ async function handleRequest(req, res, store) {
       const location = route === '/staff-menu.html' ? '/staff-login.html?next=menu' : '/staff-login.html';
       return res.writeHead(302, {Location: location, 'Cache-Control': 'no-store'}).end();
     }
+    if (route === '/api/announcement') {
+      if (req.method === 'GET') {
+        const announcement = store ? await store.readAnnouncement() : fs.existsSync(announcementPath)
+          ? JSON.parse(fs.readFileSync(announcementPath, 'utf8')) : null;
+        return json(200, announcement ?? defaultAnnouncement);
+      }
+      if (req.method !== 'PUT') return json(405, {error: 'Method not allowed'});
+      if (!await signedIn(req, store)) return json(401, {error: 'Staff sign-in required'});
+      if (store && !store.saveAnnouncement) return json(503, {error: 'Publishing requires shared storage'});
+      if (req.headers['content-type'] !== 'application/json') return json(415, {error: 'Expected JSON'});
+      const chunks = [];
+      let size = 0;
+      for await (const chunk of req) {
+        size += chunk.length;
+        if (size <= 16 * 1024) chunks.push(chunk);
+      }
+      if (size > 16 * 1024) return json(413, {error: 'Announcement is too large'});
+      let input;
+      try { input = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
+      catch { return json(400, {error: 'Invalid JSON'}); }
+      if (typeof input?.title !== 'string' || input.title.length > 120 ||
+          typeof input.message !== 'string' || input.message.length > 2000) {
+        return json(400, {error: 'Invalid announcement'});
+      }
+      const announcement = {title: input.title.trim(), message: input.message.trim()};
+      if (store) await store.saveAnnouncement(announcement);
+      else {
+        fs.writeFileSync(announcementPath + '.tmp', JSON.stringify(announcement));
+        fs.renameSync(announcementPath + '.tmp', announcementPath);
+      }
+      return json(200, announcement);
+    }
     if (route === '/api/menu') {
       if (req.method === 'GET') return json(200, store ? await store.readMenu() ?? initialMenu() : readMenu());
       if (req.method !== 'PUT') return json(405, {error: 'Method not allowed'});
@@ -153,7 +187,7 @@ async function handleRequest(req, res, store) {
       'Content-Type': types[path.extname(file).slice(1)], 'Cache-Control': file.startsWith('staff') ? 'no-store' : 'no-cache',
     }).end(fs.readFileSync(location));
   } catch {
-    return json(500, {error: 'Could not read or save menu'});
+    return json(500, {error: route === '/api/announcement' ? 'Could not read or save the announcement' : 'Could not read or save menu'});
   }
 }
 

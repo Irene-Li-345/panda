@@ -49,3 +49,7 @@ For staff menu editing, connect an Upstash Redis database to the project. Set
 `PANDA_STAFF_PIN` in the Vercel environment, then deploy. Vercel stores staff
 sessions, login attempts, and menu edits in Redis. Without these settings the
 public menu can serve its defaults and staff sign-in stays unavailable.
+
+Staff can publish or clear the website announcement from the staff dashboard.
+On Vercel, publishing uses the same Upstash Redis connection as the hosted menu.
+The local server stores the announcement in `.panda-announcement.json`.

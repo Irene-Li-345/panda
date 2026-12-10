@@ -1,14 +1,14 @@
-(() => {
-  // To publish an announcement, fill in the title/message and set active to true.
-  // Set active to false to return to the blank bamboo banner without a ribbon.
-  const announcement = {
-    active: false,
-    title: '',
-    message: '',
-  };
-
+(async () => {
   if (new URLSearchParams(location.search).get('view') === 'kitchen') return;
-  if (!announcement.active || !announcement.title.trim()) return;
+  let announcement;
+  try {
+    const response = await fetch('/api/announcement', {cache: 'no-store'});
+    if (!response.ok) return;
+    announcement = await response.json();
+  } catch {
+    return;
+  }
+  if (!announcement.title && !announcement.message) return;
 
   const banner = document.getElementById('announcement');
   if (banner) {
@@ -16,7 +16,10 @@
     document.getElementById('announcement-message').textContent = announcement.message;
     banner.querySelector('.announcement-copy').hidden = false;
     banner.setAttribute('role', 'region');
-    banner.setAttribute('aria-labelledby', 'announcement-title');
+    document.getElementById('announcement-title').hidden = !announcement.title;
+    document.getElementById('announcement-message').hidden = !announcement.message;
+    if (announcement.title) banner.setAttribute('aria-labelledby', 'announcement-title');
+    else banner.setAttribute('aria-label', 'Announcement');
   }
 
   const brand = document.querySelector('header .brand');
@@ -28,8 +31,7 @@
   const ribbon = document.createElement('a');
   ribbon.className = 'announcement-ribbon';
   ribbon.href = banner ? '#announcement' : './#announcement';
-  ribbon.textContent = 'New announcement';
-  ribbon.setAttribute('aria-label', `Read announcement: ${announcement.title}`);
+  ribbon.textContent = 'New Announcement';
   group.append(ribbon);
 
   const focusAnnouncement = () => {

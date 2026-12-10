@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="style.css">
   <script src="menu-data.js" defer></script>
   <script src="app.js" defer></script>
+  <script src="staff-announcement.js" defer></script>
 </head>
 <body>
   <header class="staff-header"><a class="brand" href="./"><img class="brand-logo" src="panda-logo.png" alt="" width="44" height="40">Panda Bistro</a><a class="staff-menu-link" href="staff-menu.html" target="_blank" rel="noopener" aria-label="管理菜单 / Manage menu (opens in a new tab)"><span class="zh" lang="zh-Hans">管理菜单</span><span class="en">Manage menu</span></a></header>
@@ -17,6 +18,24 @@
     <p class="muted"><span class="zh" lang="zh-Hans">请保持此页面开启，以接收新订单。</span><span class="en">Leave this screen open to receive new orders.</span></p>
     <div class="staff-actions"><button class="button" id="sound"></button><button id="silence" hidden></button><button id="pause"></button></div>
     <div id="orders" aria-live="polite"></div>
+    <section aria-labelledby="announcement-editor-heading">
+      <h2 id="announcement-editor-heading"><span class="zh" lang="zh-Hans">网站公告</span><span class="en">Website announcement</span></h2>
+      <form id="announcement-editor">
+        <fieldset disabled>
+          <label><span class="zh" lang="zh-Hans">标题</span><span class="en">Title</span>
+            <input name="title" maxlength="120">
+          </label>
+          <label><span class="zh" lang="zh-Hans">内容</span><span class="en">Message</span>
+            <textarea name="message" rows="4" maxlength="2000"></textarea>
+          </label>
+          <div class="staff-actions">
+            <button type="submit" class="button"><span class="zh" lang="zh-Hans">发布公告</span><span class="en">Publish announcement</span></button>
+            <button type="button" id="clear-announcement"><span class="zh" lang="zh-Hans">恢复默认横幅</span><span class="en">Restore default banner</span></button>
+          </div>
+        </fieldset>
+        <p id="announcement-editor-status" role="status"></p>
+      </form>
+    </section>
   </main>
   <footer><strong>Panda Bistro</strong><span>Prototype · No real orders or texts</span><button type="button" id="palette-toggle" aria-pressed="false">Original colors</button></footer>
 </body>

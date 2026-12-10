@@ -8,6 +8,7 @@
     {"source": "/staff.html", "destination": "/api/panda?pandaRoute=/staff.html"},
     {"source": "/staff-menu.html", "destination": "/api/panda?pandaRoute=/staff-menu.html"},
     {"source": "/staff-login", "destination": "/api/panda?pandaRoute=/staff-login"},
+    {"source": "/api/announcement", "destination": "/api/panda?pandaRoute=/api/announcement"},
     {"source": "/api/menu", "destination": "/api/panda?pandaRoute=/api/menu"}
   ]
 }

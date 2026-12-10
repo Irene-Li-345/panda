@@ -41,6 +41,14 @@ const store = {
   saveSession(session, seconds) {
     return redis('SET', prefix + 'session:' + session, '1', 'EX', seconds);
   },
+  async readAnnouncement() {
+    if (!this.configured) return null;
+    const value = await redis('GET', prefix + 'announcement');
+    return value === null ? null : JSON.parse(value);
+  },
+  saveAnnouncement(announcement) {
+    return redis('SET', prefix + 'announcement', JSON.stringify(announcement));
+  },
   async readMenu() {
     if (!this.configured) return null;
     const value = await redis('GET', prefix + 'menu');
@@ -77,11 +85,13 @@ const statelessStore = {
     return expires > Date.now()
       && timingSafeEqual(Buffer.from(session), Buffer.from(this.createSession(expires)));
   },
+  readAnnouncement: store.readAnnouncement.bind(store),
+  saveAnnouncement: store.configured ? store.saveAnnouncement : null,
   readMenu: store.readMenu.bind(store),
   saveMenu: store.configured ? store.saveMenu : null,
 };
 
-const routes = new Set(['/staff.html', '/staff-menu.html', '/staff-login', '/api/menu']);
+const routes = new Set(['/staff.html', '/staff-menu.html', '/staff-login', '/api/menu', '/api/announcement']);
 
 module.exports = (req, res) => {
   const route = new URL(req.url, 'http://localhost').searchParams.get('pandaRoute');
