@@ -1,7 +1,6 @@
 (() => {
   const form = document.getElementById('announcement-editor');
   const fields = form.querySelector('fieldset');
-  const title = form.elements.namedItem('title');
   const message = form.elements.namedItem('message');
   const status = document.getElementById('announcement-editor-status');
 
@@ -16,9 +15,8 @@
       } : {cache: 'no-store'});
       const saved = await response.json();
       if (!response.ok) throw new Error(saved.error || 'Could not save the announcement.');
-      title.value = saved.title;
       message.value = saved.message;
-      if (announcement) status.textContent = saved.title || saved.message
+      if (announcement) status.textContent = saved.message
         ? 'Announcement published.' : 'Default banner restored.';
       fields.disabled = false;
     } catch (error) {
@@ -29,10 +27,10 @@
 
   form.addEventListener('submit', event => {
     event.preventDefault();
-    sync({title: title.value, message: message.value});
+    sync({message: message.value});
   });
   document.getElementById('clear-announcement').addEventListener('click', () => {
-    sync({title: '', message: ''});
+    sync({message: ''});
   });
   sync();
 })();

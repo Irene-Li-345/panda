@@ -9,7 +9,7 @@ const importedChineseNames = new Map([...regularMenu, ...secondMenuPage].map(dis
 
 const menuPath = path.join(__dirname, '.panda-menu.json');
 const announcementPath = path.join(__dirname, '.panda-announcement.json');
-const defaultAnnouncement = {title: '', message: ''};
+const defaultAnnouncement = {message: ''};
 const pinPath = path.join(__dirname, '.panda-staff-pin');
 const staffSessions = new Map();
 const sessionDuration = 8 * 60 * 60 * 1000;
@@ -117,7 +117,7 @@ async function handleRequest(req, res, store) {
       if (req.method === 'GET') {
         const announcement = store ? await store.readAnnouncement() : fs.existsSync(announcementPath)
           ? JSON.parse(fs.readFileSync(announcementPath, 'utf8')) : null;
-        return json(200, announcement ?? defaultAnnouncement);
+        return json(200, announcement ? {message: announcement.message || announcement.title || ''} : defaultAnnouncement);
       }
       if (req.method !== 'PUT') return json(405, {error: 'Method not allowed'});
       if (!await signedIn(req, store)) return json(401, {error: 'Staff sign-in required'});
@@ -133,11 +133,10 @@ async function handleRequest(req, res, store) {
       let input;
       try { input = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
       catch { return json(400, {error: 'Invalid JSON'}); }
-      if (typeof input?.title !== 'string' || input.title.length > 120 ||
-          typeof input.message !== 'string' || input.message.length > 2000) {
+      if (typeof input?.message !== 'string' || input.message.length > 2000) {
         return json(400, {error: 'Invalid announcement'});
       }
-      const announcement = {title: input.title.trim(), message: input.message.trim()};
+      const announcement = {message: input.message.trim()};
       if (store) await store.saveAnnouncement(announcement);
       else {
         fs.writeFileSync(announcementPath + '.tmp', JSON.stringify(announcement));

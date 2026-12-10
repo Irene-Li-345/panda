@@ -134,7 +134,7 @@ nav a[aria-current="page"]{text-decoration:underline;text-underline-offset:5px}
 .announcement-ribbon:hover{text-decoration:underline;text-underline-offset:3px}
 .announcement-banner{scroll-margin-top:20px}
 .announcement-copy{max-width:760px;margin:auto;padding:12px 0;text-align:left}
-.announcement-copy h2{font-size:clamp(1.75rem,3.5vw,2.6rem);margin-bottom:16px}
+.announcement-copy h2{font-size:clamp(2rem,5vw,3.25rem);margin-bottom:16px}
 .announcement-copy p{font-size:1.1rem;white-space:pre-line;margin:0}
 @media(max-width:1050px){header:has(.brand-announcement){flex-wrap:wrap}}
 .home-header .brand-announcement{flex:1;min-width:0}

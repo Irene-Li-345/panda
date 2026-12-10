@@ -8,18 +8,14 @@
   } catch {
     return;
   }
-  if (!announcement.title && !announcement.message) return;
+  if (!announcement.message) return;
 
   const banner = document.getElementById('announcement');
   if (banner) {
-    document.getElementById('announcement-title').textContent = announcement.title;
     document.getElementById('announcement-message').textContent = announcement.message;
     banner.querySelector('.announcement-copy').hidden = false;
     banner.setAttribute('role', 'region');
-    document.getElementById('announcement-title').hidden = !announcement.title;
-    document.getElementById('announcement-message').hidden = !announcement.message;
-    if (announcement.title) banner.setAttribute('aria-labelledby', 'announcement-title');
-    else banner.setAttribute('aria-label', 'Announcement');
+    banner.setAttribute('aria-labelledby', 'announcement-title');
   }
 
   const brand = document.querySelector('header .brand');
