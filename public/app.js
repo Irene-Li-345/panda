@@ -131,11 +131,14 @@ function groupDishSizes(dishes) {
 }
 
 function showMenu() {
-  const query = $('search').value.trim().toLowerCase();
+  const terms = $('search').value.toLowerCase().match(/\S+/g) ?? [];
   const matches = groupDishSizes(menu.filter(([id, , group]) =>
     category === 'All' || group === category || (category === 'Popular' && popularDishIds.has(id))))
-    .filter(variants => variants.some(([, name, , , , chinese]) =>
-      name.toLowerCase().includes(query) || (chinese || '').includes(query)));
+    .filter(variants => variants.some(([, name, , , , chinese]) => {
+      const englishName = name.toLowerCase();
+      const chineseName = (chinese || '').toLowerCase();
+      return terms.every(term => englishName.includes(term) || chineseName.includes(term));
+    }));
   const lunchNote = category === 'Luncheon Special'
     ? '<p>Served 6 days a week until 3:00 PM with pork fried rice. White rice on request.</p>' : '';
   $('dishes').innerHTML = lunchNote + (matches.map(variants => {
