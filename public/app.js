@@ -130,18 +130,34 @@ function groupDishSizes(dishes) {
   });
 }
 
+function matchesWithOneTypo(term, word) {
+  if (Math.abs(term.length - word.length) > 1) return false;
+  let index = 0;
+  while (index < term.length && term[index] === word[index]) index++;
+
+  if (term.length > word.length) return term.slice(index + 1) === word.slice(index);
+  if (word.length > term.length) return term.slice(index) === word.slice(index + 1);
+  return term.slice(index + 1) === word.slice(index + 1) ||
+    (term[index] === word[index + 1] && term[index + 1] === word[index] &&
+      term.slice(index + 2) === word.slice(index + 2));
+}
+
 function showMenu() {
   const terms = $('search').value.toLowerCase().match(/\S+/g) ?? [];
-  const matches = groupDishSizes(menu.filter(([id, , group]) =>
-    category === 'All' || group === category || (category === 'Popular' && popularDishIds.has(id))))
-    .filter(variants => variants.some(([, name, , , , chinese]) => {
-      const englishName = name.toLowerCase();
-      const chineseName = (chinese || '').toLowerCase();
-      return terms.every(term => englishName.includes(term) || chineseName.includes(term));
-    }));
+  const dishes = groupDishSizes(menu.filter(([id, , group]) =>
+    category === 'All' || group === category || (category === 'Popular' && popularDishIds.has(id))));
+  const findMatches = allowTypos => dishes.filter(variants => variants.some(([, name, , , , chinese]) => {
+    const names = [name.toLowerCase(), (chinese || '').toLowerCase()];
+    const words = allowTypos ? names[0].match(/[a-z]+/g) ?? [] : [];
+    return terms.every(term => names.some(value => value.includes(term)) ||
+      (allowTypos && /^[a-z]{3,}$/.test(term) && words.some(word => matchesWithOneTypo(term, word))));
+  }));
+  const exactMatches = findMatches(false);
+  const matches = exactMatches.length || !terms.length ? exactMatches : findMatches(true);
+  const suggestion = !exactMatches.length && matches.length ? '<p>Did you mean one of these dishes?</p>' : '';
   const lunchNote = category === 'Luncheon Special'
     ? '<p>Served 6 days a week until 3:00 PM with pork fried rice. White rice on request.</p>' : '';
-  $('dishes').innerHTML = lunchNote + (matches.map(variants => {
+  $('dishes').innerHTML = lunchNote + suggestion + (matches.map(variants => {
     const [id, name, , description, price, chinese] = variants[0];
     if (variants.length === 2) {
       const title = name.replace(/ \((Pint|Quart)\)$/, '');
