@@ -3,7 +3,10 @@ const {existsSync, readFileSync} = require('node:fs');
 const {join} = require('node:path');
 const {handleRequest} = require('../server.cjs');
 
-const {UPSTASH_REDIS_REST_URL: url, UPSTASH_REDIS_REST_TOKEN: token} = process.env;
+const {UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN, KV_REST_API_URL, KV_REST_API_TOKEN} = process.env;
+const [url, token] = UPSTASH_REDIS_REST_URL && UPSTASH_REDIS_REST_TOKEN
+  ? [UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN]
+  : [KV_REST_API_URL, KV_REST_API_TOKEN];
 const prefix = `panda:${process.env.VERCEL_ENV || 'development'}:`;
 const passphrase = process.env.PANDA_STAFF_PASSPHRASE;
 const pin = process.env.PANDA_STAFF_PIN;
